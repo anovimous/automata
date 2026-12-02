@@ -188,9 +188,11 @@ class AgentContextMapperTest {
 			AgentContext findingContext) {
 		com.automata.vulnerability.Vulnerability vulnerability = new com.automata.vulnerability.Vulnerability();
 		vulnerability.setId(4L);
-		return com.automata.finding.Finding.builder().id(1L).request(Request.of(10L)).host(host(2L))
+		return com.automata.finding.Finding.builder().id(1L).requests(java.util.Set.of(Request.of(10L), Request.of(11L))).host(host(2L))
 				.vulnerability(vulnerability).severity(7.5).confidence(8.0)
-				.status(com.automata.finding.common.enums.FindingStatus.SUGGESTED).evidence("evidence")
+				.status(com.automata.finding.common.enums.FindingStatus.SUGGESTED).evidence("evidence").impact("impact")
+				.reproductionSteps(List.of("step 1")).preconditions(List.of("logged in")).finderReasoning("why")
+				.stateChanging(true).severityVector("CVSS:4.0/AV:N").caidoRequestIds(List.of(7L))
 				.createdBy(createdBy).agentContext(findingContext).humanComment("looks real")
 				.humanVerdict(com.automata.finding.common.enums.HumanVerdict.TRUE_POSITIVE).build();
 	}
@@ -203,12 +205,19 @@ class AgentContextMapperTest {
 		var detail = AgentContextMapper.toAgentFindingDetail(
 				finding(com.automata.finding.common.enums.FindingCreator.AI, ctx), uuid);
 
-		assertEquals(10L, detail.requestId());
+		assertEquals(List.of(10L, 11L), detail.requestIds());
+		assertEquals("impact", detail.impact());
+		assertEquals(List.of("step 1"), detail.reproductionSteps());
+		assertEquals(List.of("logged in"), detail.preconditions());
+		assertEquals("why", detail.finderReasoning());
+		assertEquals(true, detail.stateChanging());
+		assertEquals(List.of(7L), detail.caidoRequestIds());
+		assertEquals(List.of(), detail.jobIds());
+		assertNull(detail.hypothesisId());
 		assertEquals(2L, detail.hostId());
 		assertEquals(4L, detail.vulnerabilityId());
 		assertEquals("evidence", detail.evidence());
 		assertEquals("looks real", detail.humanComment());
-		assertNull(detail.jobId());
 		assertEquals(com.automata.finding.common.enums.FindingOrigin.THIS_CONTEXT, detail.origin());
 	}
 

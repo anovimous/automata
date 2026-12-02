@@ -34,6 +34,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.automata.GlobalExceptionHandler;
 import com.automata.agentcontext.common.dto.AiFindingCreationRequest;
 import com.automata.finding.Finding;
+import com.automata.finding.common.dto.FindingFilter;
 import com.automata.finding.common.enums.FindingCreator;
 import com.automata.finding.common.enums.FindingStatus;
 import com.automata.finding.common.enums.HumanVerdict;
@@ -71,8 +72,8 @@ class AgentContextFindingControllerTest {
 		Vulnerability vulnerability = new Vulnerability();
 		vulnerability.setId(4L);
 		AgentContext own = AgentContext.builder().id(1L).uuid(CONTEXT_UUID).build();
-		return Finding.builder().id(id).request(Request.of(10L)).host(host).vulnerability(vulnerability)
-				.severity(7.5).confidence(8.0).status(FindingStatus.SUGGESTED).evidence("evidence")
+		return Finding.builder().id(id).requests(java.util.Set.of(Request.of(10L))).host(host).vulnerability(vulnerability)
+				.severity(7.5).confidence(8.0).status(FindingStatus.SUGGESTED).evidence("evidence").impact("impact").reproductionSteps(List.of("step"))
 				.createdBy(FindingCreator.AI).agentContext(own).humanVerdict(HumanVerdict.TRUE_POSITIVE).build();
 	}
 
@@ -83,13 +84,15 @@ class AgentContextFindingControllerTest {
 		when(findingService.createFinding(eq(CONTEXT_UUID), any())).thenReturn(finding(3L));
 
 		mvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(
-				"{\"requestId\":10,\"vulnerabilityId\":5,\"severity\":7.5,\"status\":\"SUGGESTED\",\"confidence\":8.0,\"evidence\":\"e\"}"))
+				"{\"hostId\":2,\"requestIds\":[10],\"vulnerabilityId\":5,\"severity\":7.5,\"status\":\"SUGGESTED\",\"confidence\":8.0,\"evidence\":\"e\",\"impact\":\"i\",\"reproductionSteps\":[\"s\"]}"))
 				.andExpect(status().isCreated())
 				.andExpect(header().string("Location", "/api/agent-contexts/uuid/" + CONTEXT_UUID + "/findings/3"));
 
 		ArgumentCaptor<AiFindingCreationRequest> body = ArgumentCaptor.forClass(AiFindingCreationRequest.class);
 		verify(findingService).createFinding(eq(CONTEXT_UUID), body.capture());
-		assertEquals(10L, body.getValue().requestId());
+		assertEquals(java.util.Set.of(10L), body.getValue().requestIds());
+		assertEquals(2L, body.getValue().hostId());
+		assertEquals(List.of("s"), body.getValue().reproductionSteps());
 		assertEquals(FindingStatus.SUGGESTED, body.getValue().status());
 	}
 
@@ -97,7 +100,7 @@ class AgentContextFindingControllerTest {
 	void create_requestOutsideTheContext_is404() throws Exception {
 		when(findingService.createFinding(eq(CONTEXT_UUID), any())).thenThrow(new EntityNotFoundException("Request not found"));
 
-		mvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content("{\"requestId\":10}"))
+		mvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content("{\"hostId\":2}"))
 				.andExpect(status().isNotFound());
 	}
 
@@ -106,7 +109,7 @@ class AgentContextFindingControllerTest {
 		when(findingService.createFinding(eq(CONTEXT_UUID), any()))
 				.thenThrow(new IllegalArgumentException("evidence is required"));
 
-		mvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content("{\"requestId\":10}"))
+		mvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content("{\"hostId\":2}"))
 				.andExpect(status().isBadRequest());
 	}
 
@@ -116,7 +119,7 @@ class AgentContextFindingControllerTest {
 	void list_returnsTheFindingsWithTheirOriginAndNoContextId() throws Exception {
 		Pageable pageable = PageRequest.of(0, 20, org.springframework.data.domain.Sort.by(
 				org.springframework.data.domain.Sort.Direction.DESC, "creationDate"));
-		when(findingService.getFindings(CONTEXT_UUID, null, null, null, null, null, pageable))
+		when(findingService.getFindings(eq(CONTEXT_UUID), eq(new FindingFilter(null, null, null, null, null, null, null, null, null)), eq(pageable)))
 				.thenReturn(new PageImpl<>(List.of(finding(3L)), pageable, 1));
 
 		mvc.perform(get(BASE)).andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(3))
@@ -128,18 +131,19 @@ class AgentContextFindingControllerTest {
 
 	@Test
 	void list_passesTheFilters() throws Exception {
-		when(findingService.getFindings(eq(CONTEXT_UUID), eq(10L), eq(8L), eq(FindingStatus.CONFIRMED),
-				eq(HumanVerdict.FALSE_POSITIVE), eq(FindingCreator.USER), any()))
+		when(findingService.getFindings(eq(CONTEXT_UUID), eq(new FindingFilter(null, 10L, 8L, 6L, null,
+				FindingStatus.CONFIRMED, HumanVerdict.FALSE_POSITIVE, FindingCreator.USER, 7.0)), any()))
 				.thenReturn(new PageImpl<>(List.of()));
 
-		mvc.perform(get(BASE).param("requestId", "10").param("jobId", "8").param("status", "CONFIRMED")
-				.param("humanVerdict", "FALSE_POSITIVE").param("createdBy", "USER")).andExpect(status().isOk());
+		mvc.perform(get(BASE).param("requestId", "10").param("jobId", "8").param("hypothesisId", "6")
+				.param("status", "CONFIRMED").param("humanVerdict", "FALSE_POSITIVE").param("createdBy", "USER")
+				.param("minSeverity", "7.0")).andExpect(status().isOk());
 	}
 
 	@Test
 	void list_capsThePageSizeAt100() throws Exception {
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
-		when(findingService.getFindings(eq(CONTEXT_UUID), any(), any(), any(), any(), any(), pageable.capture()))
+		when(findingService.getFindings(eq(CONTEXT_UUID), any(), pageable.capture()))
 				.thenReturn(new PageImpl<>(List.of()));
 
 		mvc.perform(get(BASE).param("size", "500").param("page", "2")).andExpect(status().isOk());
@@ -154,7 +158,8 @@ class AgentContextFindingControllerTest {
 	void get_returnsTheDetailWithoutAContextId() throws Exception {
 		when(findingService.getFinding(CONTEXT_UUID, 3L)).thenReturn(finding(3L));
 
-		mvc.perform(get(BASE + "/3")).andExpect(status().isOk()).andExpect(jsonPath("$.evidence").value("evidence"))
+		mvc.perform(get(BASE + "/3")).andExpect(status().isOk()).andExpect(jsonPath("$.evidence").value("evidence")).andExpect(jsonPath("$.impact").value("impact"))
+				.andExpect(jsonPath("$.reproductionSteps[0]").value("step")).andExpect(jsonPath("$.requestIds[0]").value(10))
 				.andExpect(jsonPath("$.origin").value("THIS_CONTEXT"))
 				.andExpect(jsonPath("$.agentContext").doesNotExist());
 	}

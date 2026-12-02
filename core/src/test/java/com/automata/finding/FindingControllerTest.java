@@ -59,8 +59,9 @@ class FindingControllerTest {
 	private static Finding finding(long id) {
 		Vulnerability vulnerability = new Vulnerability();
 		vulnerability.setId(3L);
-		return Finding.builder().id(id).request(Request.of(4L)).host(Host.of(5L)).vulnerability(vulnerability).severity(7.5)
-				.confidence(8).status(FindingStatus.SUGGESTED).evidence("e").createdBy(FindingCreator.AI).build();
+		return Finding.builder().id(id).requests(java.util.Set.of(Request.of(4L))).host(Host.of(5L)).vulnerability(vulnerability)
+				.severity(7.5).confidence(8).status(FindingStatus.SUGGESTED).evidence("e").impact("i")
+				.reproductionSteps(List.of("step 1")).createdBy(FindingCreator.AI).build();
 	}
 
 	@Test
@@ -68,12 +69,14 @@ class FindingControllerTest {
 		when(findingService.createFinding(any(FindingCreationRequest.class))).thenReturn(finding(9));
 
 		mvc.perform(post("/api/findings").contentType(MediaType.APPLICATION_JSON).content(
-				"{\"requestId\":4,\"vulnerabilityId\":3,\"severity\":7.5,\"status\":\"SUGGESTED\",\"confidence\":8,\"evidence\":\"e\",\"createdBy\":\"USER\"}"))
+				"{\"requestIds\":[4],\"hostId\":5,\"vulnerabilityId\":3,\"severity\":7.5,\"status\":\"SUGGESTED\",\"confidence\":8,\"evidence\":\"e\",\"impact\":\"i\",\"reproductionSteps\":[\"s\"],\"createdBy\":\"USER\"}"))
 				.andExpect(status().isCreated()).andExpect(header().string("Location", "/api/findings/9"));
 
 		ArgumentCaptor<FindingCreationRequest> request = ArgumentCaptor.forClass(FindingCreationRequest.class);
 		verify(findingService).createFinding(request.capture());
-		assertEquals(4L, request.getValue().requestId());
+		assertEquals(java.util.Set.of(4L), request.getValue().requestIds());
+		assertEquals(5L, request.getValue().hostId());
+		assertEquals(List.of("s"), request.getValue().reproductionSteps());
 		assertEquals(7.5, request.getValue().severity());
 		assertEquals(FindingCreator.USER, request.getValue().createdBy());
 	}
@@ -83,7 +86,7 @@ class FindingControllerTest {
 		when(findingService.createFinding(any(FindingCreationRequest.class)))
 				.thenThrow(new IllegalArgumentException("Severity must be between 0.0 and 10.0"));
 
-		mvc.perform(post("/api/findings").contentType(MediaType.APPLICATION_JSON).content("{\"requestId\":4,\"vulnerabilityId\":1,\"status\":\"SUGGESTED\",\"evidence\":\"e\",\"createdBy\":\"USER\",\"severity\":11}"))
+		mvc.perform(post("/api/findings").contentType(MediaType.APPLICATION_JSON).content("{\"hostId\":5,\"vulnerabilityId\":1,\"status\":\"SUGGESTED\",\"evidence\":\"e\",\"impact\":\"i\",\"reproductionSteps\":[\"s\"],\"createdBy\":\"USER\",\"severity\":11}"))
 				.andExpect(status().isBadRequest());
 	}
 
@@ -91,7 +94,7 @@ class FindingControllerTest {
 	void createWithAnUnknownRequestAnswers404() throws Exception {
 		when(findingService.createFinding(any(FindingCreationRequest.class))).thenThrow(new EntityNotFoundException("Request not found"));
 
-		mvc.perform(post("/api/findings").contentType(MediaType.APPLICATION_JSON).content("{\"requestId\":99,\"vulnerabilityId\":1,\"status\":\"SUGGESTED\",\"evidence\":\"e\",\"createdBy\":\"USER\"}"))
+		mvc.perform(post("/api/findings").contentType(MediaType.APPLICATION_JSON).content("{\"requestIds\":[99],\"hostId\":5,\"vulnerabilityId\":1,\"status\":\"SUGGESTED\",\"evidence\":\"e\",\"impact\":\"i\",\"reproductionSteps\":[\"s\"],\"createdBy\":\"USER\"}"))
 				.andExpect(status().isNotFound());
 	}
 
@@ -99,9 +102,10 @@ class FindingControllerTest {
 	void getReturnsTheDetails() throws Exception {
 		when(findingService.getFinding(9L)).thenReturn(finding(9));
 
-		mvc.perform(get("/api/findings/9")).andExpect(status().isOk()).andExpect(jsonPath("$.requestId").value(4))
+		mvc.perform(get("/api/findings/9")).andExpect(status().isOk()).andExpect(jsonPath("$.requestIds[0]").value(4))
 				.andExpect(jsonPath("$.hostId").value(5)).andExpect(jsonPath("$.vulnerabilityId").value(3))
-				.andExpect(jsonPath("$.evidence").value("e")).andExpect(jsonPath("$.jobId").doesNotExist());
+				.andExpect(jsonPath("$.evidence").value("e")).andExpect(jsonPath("$.jobIds").isEmpty()).andExpect(jsonPath("$.impact").value("i"))
+				.andExpect(jsonPath("$.reproductionSteps[0]").value("step 1")).andExpect(jsonPath("$.pocReproductionSteps").doesNotExist());
 	}
 
 	@Test
@@ -115,14 +119,15 @@ class FindingControllerTest {
 	void listBindsEveryFilter() throws Exception {
 		when(findingService.getFindings(any(FindingFilter.class), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(finding(1))));
 
-		mvc.perform(get("/api/findings").param("hostId", "5").param("requestId", "4").param("jobId", "2").param("status", "CONFIRMED")
-				.param("humanVerdict", "TRUE_POSITIVE").param("createdBy", "AI")).andExpect(status().isOk())
+		mvc.perform(get("/api/findings").param("hostId", "5").param("requestId", "4").param("jobId", "2").param("hypothesisId", "6")
+				.param("vulnerabilityId", "3").param("status", "CONFIRMED").param("humanVerdict", "TRUE_POSITIVE")
+				.param("createdBy", "AI").param("minSeverity", "7.5")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.content[0].id").value(1));
 
 		ArgumentCaptor<FindingFilter> filter = ArgumentCaptor.forClass(FindingFilter.class);
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
 		verify(findingService).getFindings(filter.capture(), pageable.capture());
-		assertEquals(new FindingFilter(5L, 4L, 2L, FindingStatus.CONFIRMED, HumanVerdict.TRUE_POSITIVE, FindingCreator.AI), filter.getValue());
+		assertEquals(new FindingFilter(5L, 4L, 2L, 6L, 3L, FindingStatus.CONFIRMED, HumanVerdict.TRUE_POSITIVE, FindingCreator.AI, 7.5), filter.getValue());
 		assertEquals(20, pageable.getValue().getPageSize());
 		assertEquals("creationDate: DESC", pageable.getValue().getSort().toString());
 	}
@@ -135,7 +140,7 @@ class FindingControllerTest {
 
 		ArgumentCaptor<FindingFilter> filter = ArgumentCaptor.forClass(FindingFilter.class);
 		verify(findingService).getFindings(filter.capture(), any(Pageable.class));
-		assertEquals(new FindingFilter(null, null, null, null, null, null), filter.getValue());
+		assertEquals(new FindingFilter(null, null, null, null, null, null, null, null, null), filter.getValue());
 	}
 
 	@Test
@@ -169,6 +174,37 @@ class FindingControllerTest {
 		doThrow(new InvalidFindingStateException("reviewed")).when(findingService).patchFinding(eq(9L), any(FindingPatchRequest.class));
 
 		mvc.perform(patch("/api/findings/9").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isConflict());
+	}
+
+	@Test
+	void createWithoutTheNewRequiredFieldsAnswers400AndReachesNothing() throws Exception {
+		for (String body : List.of(
+				"{\"vulnerabilityId\":3,\"status\":\"SUGGESTED\",\"evidence\":\"e\",\"impact\":\"i\",\"reproductionSteps\":[\"s\"],\"createdBy\":\"USER\"}",
+				"{\"hostId\":5,\"vulnerabilityId\":3,\"status\":\"SUGGESTED\",\"evidence\":\"e\",\"reproductionSteps\":[\"s\"],\"createdBy\":\"USER\"}",
+				"{\"hostId\":5,\"vulnerabilityId\":3,\"status\":\"SUGGESTED\",\"evidence\":\"e\",\"impact\":\"i\",\"createdBy\":\"USER\"}",
+				"{\"hostId\":5,\"vulnerabilityId\":3,\"status\":\"SUGGESTED\",\"evidence\":\"e\",\"impact\":\"i\",\"reproductionSteps\":[],\"createdBy\":\"USER\"}"))
+			mvc.perform(post("/api/findings").contentType(MediaType.APPLICATION_JSON).content(body))
+					.andExpect(status().isBadRequest());
+
+		org.mockito.Mockito.verifyNoInteractions(findingService);
+	}
+
+	@Test
+	void patchBindsTheNewFieldsAndTheListsThatReplace() throws Exception {
+		mvc.perform(patch("/api/findings/9").contentType(MediaType.APPLICATION_JSON).content(
+				"{\"impact\":\"worse\",\"setSeverityVectorNull\":true,\"stateChanging\":true,\"hypothesisId\":6,\"requestIds\":[1,2],\"reproductionSteps\":[\"a\",\"b\"],\"caidoRequestIds\":[]}"))
+				.andExpect(status().isNoContent());
+
+		ArgumentCaptor<FindingPatchRequest> request = ArgumentCaptor.forClass(FindingPatchRequest.class);
+		verify(findingService).patchFinding(eq(9L), request.capture());
+		assertEquals("worse", request.getValue().impact().orElseThrow());
+		assertTrue(request.getValue().setSeverityVectorNull());
+		assertEquals(true, request.getValue().stateChanging().orElseThrow());
+		assertEquals(6L, request.getValue().hypothesisId().orElseThrow());
+		assertEquals(List.of(1L, 2L), request.getValue().requestIds());
+		assertEquals(List.of("a", "b"), request.getValue().reproductionSteps());
+		assertEquals(List.of(), request.getValue().caidoRequestIds());
+		assertEquals(null, request.getValue().jobIds());
 	}
 
 	@Test
