@@ -114,7 +114,7 @@ class HttpJobCreationServiceCustomConfigValidationTest {
 				List.of(com.automata.agentcontext.common.dto.ResolvedTarget.builder().requestId(5L).build()));
 		doThrow(invalid).when(customConfigValidator).validate(routine, CUSTOM_CONFIG);
 		AiJobCreationRequest aiRequest = new AiJobCreationRequest(5L, "goal", 1L, Duration.SHORT, Set.of(),
-				null, null, null, CUSTOM_CONFIG);
+				null, null, null, CUSTOM_CONFIG, null);
 
 		assertThrows(InvalidCustomConfigException.class, () -> service.createDraftAiNarrowJob(contextUuid, aiRequest));
 

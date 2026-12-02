@@ -11,7 +11,8 @@
       "approved": true,
       "terminal": true,
       "waitingForAction": false,
-      "origin": "OTHER_CONTEXT"
+      "origin": "OTHER_CONTEXT",
+      "hypothesisId": 12
     },
     {
       "id": 12,

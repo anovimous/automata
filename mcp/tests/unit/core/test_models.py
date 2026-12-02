@@ -245,6 +245,7 @@ def test_job_flags_come_from_the_core(load_fixture: Callable[[str], Any]) -> Non
     assert job.config_file_status is ConfigFileStatus.READY
     assert job.routine is not None
     assert job.routine.key == "fuzz"
+    assert job.hypothesis_id == 12
     assert job.generic_config is not None
     assert job.generic_config.match_and_replace[0].rule == "REPLACE"
     assert job.target_selector is not None
@@ -258,6 +259,7 @@ def test_request_job_carries_failure_category_and_origin(
 
     assert job.failure_category is FailureCategory.TOOL_EXIT
     assert job.origin is Origin.THIS_CONTEXT
+    assert job.hypothesis_id == 12
     assert job.custom_config == {"flags": [{"key": "-mc", "value": "200"}]}
 
 
@@ -310,6 +312,18 @@ def test_job_creation_sends_wordlists_ids_even_when_empty() -> None:
     ).to_payload()
 
     assert payload == {"requestId": 7, "aiDescription": "d", "routineId": 1, "wordlistsIds": []}
+
+
+def test_job_creation_sends_the_hypothesis_only_when_given() -> None:
+    with_hypothesis = AiJobCreation(
+        request_id=7, ai_description="d", routine_id=1, wordlists_ids=[], hypothesis_id=12
+    ).to_payload()
+    without = AiJobCreation(
+        request_id=7, ai_description="d", routine_id=1, wordlists_ids=[]
+    ).to_payload()
+
+    assert with_hypothesis["hypothesisId"] == 12
+    assert "hypothesisId" not in without
 
 
 def test_job_creation_serializes_enums_as_strings() -> None:

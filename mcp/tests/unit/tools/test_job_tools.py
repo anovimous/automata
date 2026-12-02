@@ -184,6 +184,19 @@ async def test_create_job_creates_and_tells_what_comes_next(
     )
 
 
+async def test_create_job_sends_the_hypothesis_when_given_and_leaves_it_out_otherwise(
+    agent: Agent, core_api: respx.MockRouter, load_fixture: Callable[[str], Any]
+) -> None:
+    post = core_api.post(f"{CP}/jobs").respond(201, headers={"Location": f"{CP}/jobs/31"})
+    core_api.get(f"{CP}/jobs/31").respond(200, json=job(load_fixture, approved=True))
+
+    await call(agent, "create_job", hypothesis_id=12)
+    assert json.loads(post.calls.last.request.content)["hypothesisId"] == 12
+
+    await call(agent, "create_job")
+    assert "hypothesisId" not in json.loads(post.calls.last.request.content)
+
+
 async def test_a_job_that_needs_approval_tells_the_agent_to_ask_the_user(
     agent: Agent, core_api: respx.MockRouter, load_fixture: Callable[[str], Any]
 ) -> None:
@@ -254,6 +267,35 @@ async def test_list_jobs_returns_a_page_and_passes_the_states(
         "page": "1",
         "size": "5",
     }
+
+
+async def test_list_jobs_passes_the_hypothesis_and_the_awaiting_filter_and_shows_the_hypothesis(
+    agent: Agent, core_api: respx.MockRouter, load_fixture: Callable[[str], Any]
+) -> None:
+    route = core_api.get(f"{CP}/jobs").respond(200, json=load_fixture("job_summary_page"))
+
+    result = await call(agent, "list_jobs", hypothesis_id=12, awaiting_ai_result=True)
+
+    data = result.structured_content or {}
+    assert data["jobs"][0]["hypothesisId"] == 12
+    assert dict(route.calls.last.request.url.params) == {
+        "hypothesisId": "12",
+        "awaitingAiResult": "true",
+        "page": "0",
+        "size": "20",
+    }
+
+
+async def test_list_jobs_without_the_new_filters_sends_neither(
+    agent: Agent, core_api: respx.MockRouter, load_fixture: Callable[[str], Any]
+) -> None:
+    route = core_api.get(f"{CP}/jobs").respond(200, json=load_fixture("job_summary_page"))
+
+    await call(agent, "list_jobs")
+
+    params = dict(route.calls.last.request.url.params)
+    assert "hypothesisId" not in params
+    assert "awaitingAiResult" not in params
 
 
 async def test_list_jobs_refuses_a_state_that_does_not_exist(

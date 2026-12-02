@@ -68,7 +68,7 @@ class HttpJobControllerEndpointsTest {
 
 	private static HttpJobFullDetailsInternalDto fullDetails(JobState state, JobCreator createdBy, boolean approved) {
 		return new HttpJobFullDetailsInternalDto(7L, HttpJobScope.NARROW, state, null, ResultsVerbosity.NORMAL, 3, 10, null, null,
-				null, 2L, "Acme", 5L, "fuzz", null, null, ConfigFileStatus.READY, null, null, null, createdBy, approved, null);
+				null, 2L, "Acme", 5L, "fuzz", null, null, ConfigFileStatus.READY, null, null, null, createdBy, approved, null, null);
 	}
 
 	// ---- read ----
@@ -100,7 +100,7 @@ class HttpJobControllerEndpointsTest {
 	@Test
 	void listBindsTheFilterAndTheSummaryFlags() throws Exception {
 		HttpJobSummaryInternalDto summary = new HttpJobSummaryInternalDto(1L, Instant.parse("2026-01-01T00:00:00Z"), HttpJobScope.WIDE,
-				JobState.RUNNING, 2, 5, 3L, "fuzz", JobCreator.USER, false, false, false);
+				JobState.RUNNING, 2, 5, 3L, "fuzz", JobCreator.USER, false, false, false, null);
 		when(queryService.getAllJobs(any(), any())).thenReturn(new PageImpl<>(List.of(summary)));
 
 		mvc.perform(get("/api/jobs/http").param("programId", "2").param("scope", "WIDE").param("currentStates", "RUNNING,PAUSED")
@@ -249,4 +249,33 @@ class HttpJobControllerEndpointsTest {
 		mvc.perform(get("/api/jobs/http")).andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty());
 		assertTrue(empty.isEmpty());
 	}
+
+	@Test
+	void listBindsTheHypothesisAndAwaitingAiResultFilters() throws Exception {
+		when(queryService.getAllJobs(any(), any())).thenReturn(new PageImpl<>(List.of()));
+
+		mvc.perform(get("/api/jobs/http").param("hypothesisId", "12").param("awaitingAiResult", "true"))
+				.andExpect(status().isOk());
+
+		ArgumentCaptor<HttpJobFilter> filter = ArgumentCaptor.forClass(HttpJobFilter.class);
+		verify(queryService).getAllJobs(filter.capture(), any());
+		assertEquals(12L, filter.getValue().hypothesisId());
+		assertEquals(Boolean.TRUE, filter.getValue().awaitingAiResult());
+	}
+
+	@Test
+	void listShowsTheHypothesisOfAJob() throws Exception {
+		HttpJobSummaryInternalDto summary = new HttpJobSummaryInternalDto(1L, Instant.EPOCH, HttpJobScope.NARROW,
+				JobState.RUNNING, 2, 5, 3L, "fuzz", JobCreator.AI, true, false, false, 12L);
+		when(queryService.getAllJobs(any(), any())).thenReturn(new PageImpl<>(List.of(summary)));
+
+		mvc.perform(get("/api/jobs/http")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[0].hypothesisId").value(12));
+	}
+
+	@Test
+	void listWithANonNumericHypothesisAnswers400() throws Exception {
+		mvc.perform(get("/api/jobs/http").param("hypothesisId", "x")).andExpect(status().isBadRequest());
+	}
+
 }

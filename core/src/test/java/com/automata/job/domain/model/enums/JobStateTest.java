@@ -20,4 +20,16 @@ class JobStateTest {
 				JobState.LOSTCONTACT), terminal);
 	}
 
+	@Test
+	void terminalStatesAreTheSameAsTheIsTerminalOnes() {
+		for (JobState state : JobState.values())
+			assertEquals(state.isTerminal(), JobState.terminalStates().contains(state));
+	}
+
+	@Test
+	void terminalStatesCannotBeModified() {
+		org.junit.jupiter.api.Assertions.assertThrows(UnsupportedOperationException.class,
+				() -> JobState.terminalStates().add(JobState.DRAFT));
+	}
+
 }

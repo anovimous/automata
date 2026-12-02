@@ -29,6 +29,7 @@ CREATE INDEX idx_finding_vulnerability_id ON finding (vulnerability_id);
 CREATE INDEX idx_header_host_id ON header (host_id);
 CREATE INDEX idx_host_program_id ON host (program_id);
 CREATE INDEX idx_http_job_agent_context_id ON http_job (agent_context_id);
+CREATE INDEX idx_http_job_hypothesis_id ON http_job (hypothesis_id);
 CREATE INDEX idx_http_job_host_id ON http_job (host_id);
 CREATE INDEX idx_http_job_program_id ON http_job (program_id);
 CREATE INDEX idx_http_job_routine_id ON http_job (routine_id);

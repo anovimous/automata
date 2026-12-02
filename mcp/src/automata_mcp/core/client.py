@@ -361,10 +361,17 @@ class CoreClient:
         context_uuid: UUID,
         *,
         states: Sequence[JobState | str] | None = None,
+        hypothesis_id: int | None = None,
+        awaiting_ai_result: bool | None = None,
         page: int = 0,
         size: int = DEFAULT_PAGE_SIZE,
     ) -> Page[HttpJobSummary]:
-        params = {"states": join_states(states), **page_params(page, size)}
+        params = {
+            "states": join_states(states),
+            "hypothesisId": hypothesis_id,
+            "awaitingAiResult": awaiting_ai_result,
+            **page_params(page, size),
+        }
         return await self._get_page(f"{self._context(context_uuid)}/jobs", HttpJobSummary, params)
 
     async def get_job(self, context_uuid: UUID, job_id: int) -> HttpJob:

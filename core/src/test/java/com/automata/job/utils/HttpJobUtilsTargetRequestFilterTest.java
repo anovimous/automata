@@ -43,7 +43,7 @@ class HttpJobUtilsTargetRequestFilterTest {
 		when(subquery.select(any())).thenReturn(subquery);
 
 		Specification<HttpJob> spec = HttpJobUtils
-				.buildSpecification(new HttpJobFilter(null, null, null, null, Set.of(), null, null, 9L));
+				.buildSpecification(new HttpJobFilter(null, null, null, null, Set.of(), null, null, 9L, null, null));
 		spec.toPredicate(root, query, cb);
 
 		verify(cb).equal(jobPath, root);
@@ -54,7 +54,7 @@ class HttpJobUtilsTargetRequestFilterTest {
 	@Test
 	void withoutATargetRequestNothingIsFilteredOnIt() {
 		Specification<HttpJob> spec = HttpJobUtils
-				.buildSpecification(new HttpJobFilter(null, null, null, null, Set.of(), null, null, null));
+				.buildSpecification(new HttpJobFilter(null, null, null, null, Set.of(), null, null, null, null, null));
 		spec.toPredicate(root, query, cb);
 
 		verify(query, never()).subquery(any());

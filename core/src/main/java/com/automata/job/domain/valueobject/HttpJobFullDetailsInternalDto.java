@@ -19,6 +19,7 @@ public record HttpJobFullDetailsInternalDto(Long jobId, HttpJobScope httpJobScop
 		TargetSelector targetSelector, GenericConfig genericConfig, JsonNode customConfig, Long programId,
 		String programName, Long routineId, String routineKey, @Nullable String failureMessage,
 		@Nullable FailureCategory failureCategory, ConfigFileStatus configFileStatus, @Nullable String configFileFailure, @Nullable String aiDescription,
-		@Nullable String aiResult, JobCreator createdBy, boolean approved, @Nullable UUID agentContextUuid) {
+		@Nullable String aiResult, JobCreator createdBy, boolean approved, @Nullable UUID agentContextUuid,
+		@Nullable Long hypothesisId) {
 
 }

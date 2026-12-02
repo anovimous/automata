@@ -80,7 +80,13 @@ def test_the_recorded_requests_are_the_ones_the_client_sends(calls: list[contrac
     )
     assert by_name["add_request"].path == "/api/external/ai/requests"
     assert by_name["export_body_property_names"].query == ("hostId",)
-    assert by_name["list_jobs"].query == ("page", "size", "states")
+    assert by_name["list_jobs"].query == (
+        "awaitingAiResult",
+        "hypothesisId",
+        "page",
+        "size",
+        "states",
+    )
     assert by_name["list_findings"].query == (
         "createdBy",
         "humanVerdict",

@@ -342,6 +342,7 @@ CREATE TABLE http_job (
     version bigint,
     duration varchar(255),
     agent_context_id bigint,
+    hypothesis_id bigint,
     program_id bigint,
     routine_id bigint NOT NULL,
     host_id bigint,
@@ -614,6 +615,7 @@ ALTER TABLE agent_context_item
 
 ALTER TABLE http_job
     ADD CONSTRAINT fk_http_job_agent_context_id FOREIGN KEY (agent_context_id) REFERENCES agent_context (id),
+    ADD CONSTRAINT fk_http_job_hypothesis_id FOREIGN KEY (hypothesis_id) REFERENCES hypothesis (id),
     ADD CONSTRAINT fk_http_job_program_id FOREIGN KEY (program_id) REFERENCES program (id),
     ADD CONSTRAINT fk_http_job_routine_id FOREIGN KEY (routine_id) REFERENCES routine (id),
     ADD CONSTRAINT fk_http_job_host_id FOREIGN KEY (host_id) REFERENCES host (id),

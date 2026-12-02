@@ -29,6 +29,7 @@ class HttpJobSummary(CoreModel):
     approved: bool = False
     terminal: bool = False
     waiting_for_action: bool = False
+    hypothesis_id: int | None = None
 
 
 class RequestJobSummary(CoreModel):
@@ -45,6 +46,7 @@ class RequestJobSummary(CoreModel):
     terminal: bool = False
     waiting_for_action: bool = False
     origin: Origin
+    hypothesis_id: int | None = None
 
 
 class RequestJob(CoreModel):
@@ -66,6 +68,7 @@ class RequestJob(CoreModel):
     terminal: bool = False
     waiting_for_action: bool = False
     origin: Origin
+    hypothesis_id: int | None = None
 
 
 class TargetSelector(CoreModel):
@@ -120,6 +123,7 @@ class HttpJob(CoreModel):
     terminal: bool = False
     waiting_for_action: bool = False
     agent_context_uuid: str | None = None
+    hypothesis_id: int | None = None
 
 
 class AiJobCreation(CoreRequest):
@@ -134,6 +138,7 @@ class AiJobCreation(CoreRequest):
     verbosity: ResultsVerbosity | None = None
     priority: int | None = None
     custom_config: dict[str, Any] | None = None
+    hypothesis_id: int | None = None
 
 
 class AiResult(CoreRequest):

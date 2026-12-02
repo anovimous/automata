@@ -449,7 +449,7 @@ class AgentContextReadControllerTest {
 		when(jobQueryService.getJobsOfRequest(eq(UUID_OF_CONTEXT), eq(7L), any(), any()))
 				.thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(new RequestJobSummaryInternalDto(4L,
 						java.time.Instant.EPOCH, HttpJobScope.NARROW, JobState.FINISHED, 1, 10, "fuzz", true,
-						true, false, JobOrigin.OTHER_CONTEXT))));
+						true, false, JobOrigin.OTHER_CONTEXT, null))));
 
 		mvc.perform(get(BASE + "/requests/7/jobs")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.content[0].id").value(4))
@@ -472,7 +472,7 @@ class AgentContextReadControllerTest {
 		when(jobQueryService.getJobFullDetails(4L)).thenReturn(new HttpJobFullDetailsInternalDto(4L,
 				HttpJobScope.NARROW, JobState.FINISHED, null, null, 1, 10, null, null,
 				JsonNodeFactory.instance.objectNode().put("flags", "-x"), 1L, "program", 7L, "fuzz", null, null, null,
-				null, null, null, JobCreator.AI, true, owner));
+				null, null, null, JobCreator.AI, true, owner, null));
 
 		mvc.perform(get(BASE + "/requests/7/jobs/4")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.jobId").value(4)).andExpect(jsonPath("$.origin").value("OTHER_CONTEXT"))

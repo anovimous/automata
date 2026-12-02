@@ -44,5 +44,6 @@
   "approved": false,
   "terminal": false,
   "waitingForAction": true,
-  "agentContextUuid": "6f1c0a52-0000-4000-8000-000000000001"
+  "agentContextUuid": "6f1c0a52-0000-4000-8000-000000000001",
+  "hypothesisId": 12
 }

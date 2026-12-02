@@ -240,4 +240,33 @@ class AgentContextJobControllerTest {
 		mvc.perform(post(BASE + "/7/cancel")).andExpect(status().is4xxClientError());
 	}
 
+	@Test
+	void getJobs_passesTheHypothesisAndAwaitingFiltersAndKeepsTheAiContextPartFixed() throws Exception {
+		when(contextService.getContextByUuid(CONTEXT_UUID)).thenReturn(AgentContext.builder().id(9L).build());
+		when(queryService.getAllJobs(any(), any())).thenReturn(new PageImpl<>(java.util.List.of()));
+
+		mvc.perform(get(BASE).param("hypothesisId", "12").param("awaitingAiResult", "true"))
+				.andExpect(status().isOk());
+
+		ArgumentCaptor<HttpJobFilter> filter = ArgumentCaptor.forClass(HttpJobFilter.class);
+		verify(queryService).getAllJobs(filter.capture(), any());
+		assertEquals(12L, filter.getValue().hypothesisId());
+		assertEquals(Boolean.TRUE, filter.getValue().awaitingAiResult());
+		assertEquals(JobCreator.AI, filter.getValue().createdBy());
+		assertEquals(9L, filter.getValue().agentContextId());
+	}
+
+	@Test
+	void getJobs_withoutTheNewParametersLeavesThemNull() throws Exception {
+		when(contextService.getContextByUuid(CONTEXT_UUID)).thenReturn(AgentContext.builder().id(9L).build());
+		when(queryService.getAllJobs(any(), any())).thenReturn(new PageImpl<>(java.util.List.of()));
+
+		mvc.perform(get(BASE)).andExpect(status().isOk());
+
+		ArgumentCaptor<HttpJobFilter> filter = ArgumentCaptor.forClass(HttpJobFilter.class);
+		verify(queryService).getAllJobs(filter.capture(), any());
+		assertNull(filter.getValue().hypothesisId());
+		assertNull(filter.getValue().awaitingAiResult());
+	}
+
 }

@@ -70,7 +70,7 @@ the client sends; `page` and `size` are always sent (clamped).
 | `get_response_raw` | `GET base/requests/{rid}/response/raw` | | 200 |
 | `stream_response_body` | `GET base/requests/{rid}/response/body/stream` | | 200 bytes |
 | `create_job` | `POST base/jobs` | | 201 + `Location` |
-| `list_jobs` | `GET base/jobs` | `states` (comma list), paging | 200 page |
+| `list_jobs` | `GET base/jobs` | `states` (comma list), `hypothesisId`, `awaitingAiResult`, paging | 200 page |
 | `get_job` | `GET base/jobs/{jid}` | | 200 |
 | `stream_job_result` | `GET base/jobs/{jid}/result` | | 200 bytes |
 | `queue_job` | `POST base/jobs/{jid}/queue` | | 204 |

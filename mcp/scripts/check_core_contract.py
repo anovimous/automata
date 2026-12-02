@@ -129,9 +129,17 @@ SAMPLE_CALLS: dict[str, Invoke] = {
     "stream_response_body": lambda c: _enter(c.stream_response_body(CONTEXT, ID)),
     "create_job": lambda c: c.create_job(
         CONTEXT,
-        AiJobCreation(request_id=ID, ai_description="d", routine_id=ID, wordlists_ids=[ID]),
+        AiJobCreation(
+            request_id=ID,
+            ai_description="d",
+            routine_id=ID,
+            wordlists_ids=[ID],
+            hypothesis_id=ID,
+        ),
     ),
-    "list_jobs": lambda c: c.list_jobs(CONTEXT, states=[JobState.FINISHED]),
+    "list_jobs": lambda c: c.list_jobs(
+        CONTEXT, states=[JobState.FINISHED], hypothesis_id=ID, awaiting_ai_result=True
+    ),
     "get_job": lambda c: c.get_job(CONTEXT, ID),
     "stream_job_result": lambda c: _enter(c.stream_job_result(CONTEXT, ID)),
     "queue_job": lambda c: c.queue_job(CONTEXT, ID),
