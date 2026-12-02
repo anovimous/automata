@@ -28,6 +28,7 @@ import com.automata.common.exception.InUseException;
 import com.automata.common.utils.Phrases;
 import com.automata.finding.FindingRepository;
 import com.automata.hypothesis.HypothesisRepository;
+import com.automata.intel.IntelRepository;
 import com.automata.host.Host;
 import com.automata.host.HostRepository;
 import com.automata.job.repository.HttpJobRepository;
@@ -78,6 +79,8 @@ public class AgentContextService {
 	private final FindingRepository findingRepo;
 
 	private final HypothesisRepository hypothesisRepo;
+
+	private final IntelRepository intelRepo;
 
 	private final RequestEqualitySetRepository equalitySetRepo;
 
@@ -290,8 +293,9 @@ public class AgentContextService {
 		long jobs = jobRepo.countByAgentContextId(contextId);
 		long findings = findingRepo.countByAgentContextId(contextId);
 		long hypotheses = hypothesisRepo.countByAgentContextId(contextId);
+		long intel = intelRepo.countByAgentContextId(contextId);
 
-		if (jobs > 0 || findings > 0 || hypotheses > 0) {
+		if (jobs > 0 || findings > 0 || hypotheses > 0 || intel > 0) {
 			List<String> parts = new ArrayList<>();
 			if (jobs > 0)
 				parts.add(Phrases.count(jobs, "job", "jobs"));
@@ -299,6 +303,8 @@ public class AgentContextService {
 				parts.add(Phrases.count(findings, "finding", "findings"));
 			if (hypotheses > 0)
 				parts.add(Phrases.count(hypotheses, "hypothesis", "hypotheses"));
+			if (intel > 0)
+				parts.add(Phrases.count(intel, "intel", "intel"));
 			throw new InUseException("Agent context " + contextId + " cannot be deleted: it is still used by "
 					+ Phrases.list(parts));
 		}
