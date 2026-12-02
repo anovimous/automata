@@ -28,6 +28,7 @@ import { FindingsListRoute, type FindingsSearch } from "./findings/list";
 import { FindingDetailRoute } from "./findings/detail";
 import { HypothesesListRoute, type HypothesesSearch } from "./hypotheses/list";
 import { HypothesisDetailRoute } from "./hypotheses/detail";
+import { IntelListRoute, type IntelSearch } from "./intel/list";
 import { AgentContextsListRoute } from "./agentcontexts/list";
 import { AgentContextDetailRoute } from "./agentcontexts/detail";
 import { RoutinesListRoute } from "./routines/list";
@@ -317,6 +318,19 @@ const findingDetailRoute = createRoute({
   component: FindingDetailRoute,
 });
 
+// ----- Intel -----
+const intelListRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/intel",
+  validateSearch: (s: Record<string, unknown>): IntelSearch => ({
+    contextId: s.contextId ? Number(s.contextId) : undefined,
+    page: s.page ? Number(s.page) : undefined,
+    otherPage: s.otherPage ? Number(s.otherPage) : undefined,
+    size: s.size ? Number(s.size) : undefined,
+  }),
+  component: IntelListRoute,
+});
+
 // ----- Hypotheses -----
 const hypothesesListRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -461,6 +475,7 @@ const routeTree = rootRoute.addChildren([
   findingDetailRoute,
   hypothesesListRoute,
   hypothesisDetailRoute,
+  intelListRoute,
   agentContextsListRoute,
   agentContextDetailRoute,
   routinesListRoute,
