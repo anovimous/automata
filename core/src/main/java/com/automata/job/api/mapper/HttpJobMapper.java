@@ -31,7 +31,7 @@ public abstract class HttpJobMapper {
 				.configFileFailure(dto.configFileFailure()).aiDescription(dto.aiDescription())
 				.aiResult(dto.aiResult()).createdBy(dto.createdBy()).approved(dto.approved())
 				.terminal(dto.currentState().isTerminal()).waitingForAction(waitingForAction(dto))
-				.agentContextUuid(dto.agentContextUuid()).build();
+				.agentContextUuid(dto.agentContextUuid()).hypothesisId(dto.hypothesisId()).build();
 	}
 
 	public static Page<HttpJobSummaryResponseDto> toResponseDtos(Page<HttpJobSummaryInternalDto> internalDtos) {
@@ -42,19 +42,21 @@ public abstract class HttpJobMapper {
 		return HttpJobSummaryResponseDto.builder().id(dto.id()).creationDate(dto.creationDate()).scope(dto.scope())
 				.currentState(dto.currentState()).priority(dto.priority()).rate(dto.rate()).routineId(dto.routineId())
 				.routineKey(dto.routineKey()).createdBy(dto.createdBy()).approved(dto.approved())
-				.terminal(dto.terminal()).waitingForAction(dto.waitingForAction()).build();
+				.terminal(dto.terminal()).waitingForAction(dto.waitingForAction())
+				.hypothesisId(dto.hypothesisId()).build();
 	}
 
 	public static RequestJobSummaryResponseDto toResponseDto(RequestJobSummaryInternalDto dto) {
 		return RequestJobSummaryResponseDto.builder().id(dto.id()).creationDate(dto.creationDate())
 				.scope(dto.scope()).currentState(dto.currentState()).priority(dto.priority()).rate(dto.rate())
 				.routineKey(dto.routineKey()).approved(dto.approved()).terminal(dto.terminal())
-				.waitingForAction(dto.waitingForAction()).origin(dto.origin()).build();
+				.waitingForAction(dto.waitingForAction()).origin(dto.origin()).hypothesisId(dto.hypothesisId()).build();
 	}
 
 	// The context of the job is reduced to its origin relative to the asking context
 	public static RequestJobResponseDto toRequestJobResponseDto(HttpJobFullDetailsInternalDto dto,
 			UUID contextUuid) {
+		JobOrigin origin = JobOrigin.of(dto.createdBy(), dto.agentContextUuid(), contextUuid);
 		return RequestJobResponseDto.builder().jobId(dto.jobId()).currentState(dto.currentState())
 				.requestedState(dto.requestedState()).verbosity(dto.verbosity()).priority(dto.priority())
 				.rate(dto.rate()).customConfig(dto.customConfig()).routineKey(dto.routineKey())
@@ -62,7 +64,7 @@ public abstract class HttpJobMapper {
 				.aiDescription(dto.aiDescription()).aiResult(dto.aiResult())
 				.approved(dto.approved()).terminal(dto.currentState().isTerminal())
 				.waitingForAction(waitingForAction(dto))
-				.origin(JobOrigin.of(dto.createdBy(), dto.agentContextUuid(), contextUuid)).build();
+				.origin(origin).hypothesisId(origin == JobOrigin.THIS_CONTEXT ? dto.hypothesisId() : null).build();
 	}
 
 	private static boolean waitingForAction(HttpJobFullDetailsInternalDto dto) {

@@ -64,11 +64,13 @@ public interface HttpJobRepository extends JpaRepository<HttpJob, Long>, JpaSpec
 			    j.aiResult,
 			    j.createdBy,
 			    j.approved,
-			    ac.uuid
+			    ac.uuid,
+			    h.id
 			)
 			FROM HttpJob j
 			LEFT JOIN j.program
 			LEFT JOIN j.agentContext ac
+			LEFT JOIN j.hypothesis h
 			JOIN j.routine
 			WHERE j.id = :jobId
 			""")

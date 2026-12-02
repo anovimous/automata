@@ -25,6 +25,7 @@ public record HttpJobResponseDto(Long jobId, HttpJobScope httpJobScope, JobState
 		ProgramSummaryDetailsResponseDto program, RoutineSummaryDetailsResponseDto routine,
 		@Nullable String failureMessage, @Nullable FailureCategory failureCategory, ConfigFileStatus configFileStatus, @Nullable String configFileFailure,
 		@Nullable String aiDescription, @Nullable String aiResult, JobCreator createdBy, boolean approved,
-		boolean terminal, boolean waitingForAction, @Nullable UUID agentContextUuid) {
+		boolean terminal, boolean waitingForAction, @Nullable UUID agentContextUuid,
+		@Nullable Long hypothesisId) {
 
 }

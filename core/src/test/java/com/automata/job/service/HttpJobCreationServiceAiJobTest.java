@@ -31,6 +31,8 @@ import com.automata.agentcontext.AgentContextService;
 import com.automata.agentcontext.common.dto.ResolvedTarget;
 import com.automata.agentcontext.common.enums.AgentContextItemType;
 import com.automata.host.Host;
+import com.automata.hypothesis.Hypothesis;
+import com.automata.hypothesis.HypothesisRepository;
 import com.automata.job.api.dto.AiJobCreationRequest;
 import com.automata.job.domain.exception.IneligibleJobTargetException;
 import com.automata.job.domain.model.HttpJob;
@@ -59,6 +61,8 @@ class HttpJobCreationServiceAiJobTest {
 	RoutineRepository routineRepo;
 	@Mock
 	RequestRepository requestRepo;
+	@Mock
+	HypothesisRepository hypothesisRepo;
 	@Mock
 	WordlistRepository wordlistRepo;
 	@Mock
@@ -108,7 +112,7 @@ class HttpJobCreationServiceAiJobTest {
 	private AiJobCreationRequest aiRequest(Duration duration, Integer rate, ResultsVerbosity verbosity,
 			Integer priority) {
 		return new AiJobCreationRequest(5L, "checks the id parameter", 1L, duration, Set.of(), rate,
-				verbosity, priority, null);
+				verbosity, priority, null, null);
 	}
 
 	private ResolvedTarget target(boolean autoApproval) {
@@ -158,6 +162,46 @@ class HttpJobCreationServiceAiJobTest {
 		givenJobCanBeCreated(List.of(target(false)));
 
 		assertFalse(createAndCapture(aiRequest(Duration.SHORT, null, null, null)).isApproved());
+	}
+
+	@Test
+	void aHypothesisOfTheContextIsStoredOnTheJob() {
+		givenJobCanBeCreated(List.of(target(true)));
+		Hypothesis hypothesis = new Hypothesis();
+		hypothesis.setId(12L);
+		when(hypothesisRepo.findByIdAndAgentContextId(12L, 9L)).thenReturn(Optional.of(hypothesis));
+
+		NarrowHttpJob job = createAndCapture(aiRequestWithHypothesis(12L));
+
+		assertSame(hypothesis, job.getHypothesis());
+	}
+
+	@Test
+	void withoutAHypothesisTheJobHasNone() {
+		givenJobCanBeCreated(List.of(target(true)));
+
+		NarrowHttpJob job = createAndCapture(aiRequest(Duration.SHORT, null, null, null));
+
+		org.junit.jupiter.api.Assertions.assertNull(job.getHypothesis());
+		verifyNoInteractions(hypothesisRepo);
+	}
+
+	@Test
+	void aHypothesisOfAnotherContextIsNotFoundAndNothingIsSaved() {
+		givenOnlyTheTargetsAreResolved(List.of(target(true)));
+		when(routineRepo.findById(1L)).thenReturn(Optional.of(routine));
+		when(hypothesisRepo.findByIdAndAgentContextId(12L, 9L)).thenReturn(Optional.empty());
+
+		jakarta.persistence.EntityNotFoundException e = assertThrows(jakarta.persistence.EntityNotFoundException.class,
+				() -> service.createDraftAiNarrowJob(CONTEXT_UUID, aiRequestWithHypothesis(12L)));
+
+		assertEquals("Hypothesis not found", e.getMessage());
+		verify(jobRepo, never()).save(any(HttpJob.class));
+	}
+
+	private AiJobCreationRequest aiRequestWithHypothesis(Long hypothesisId) {
+		return new AiJobCreationRequest(5L, "checks the id parameter", 1L, Duration.SHORT, Set.of(), null, null,
+				null, null, hypothesisId);
 	}
 
 	private void givenOnlyTheTargetsAreResolved(List<ResolvedTarget> resolvedTargets) {
@@ -301,11 +345,11 @@ class HttpJobCreationServiceAiJobTest {
 	void everyRequiredFieldOfTheRequestIsChecked() {
 		Set<Long> none = Set.of();
 		List<AiJobCreationRequest> invalid = List.of(
-				new AiJobCreationRequest(null, "goal", 1L, null, none, null, null, null, null),
-				new AiJobCreationRequest(5L, "goal", null, null, none, null, null, null, null),
-				new AiJobCreationRequest(5L, null, 1L, null, none, null, null, null, null),
-				new AiJobCreationRequest(5L, "  ", 1L, null, none, null, null, null, null),
-				new AiJobCreationRequest(5L, "goal", 1L, null, null, null, null, null, null));
+				new AiJobCreationRequest(null, "goal", 1L, null, none, null, null, null, null, null),
+				new AiJobCreationRequest(5L, "goal", null, null, none, null, null, null, null, null),
+				new AiJobCreationRequest(5L, null, 1L, null, none, null, null, null, null, null),
+				new AiJobCreationRequest(5L, "  ", 1L, null, none, null, null, null, null, null),
+				new AiJobCreationRequest(5L, "goal", 1L, null, null, null, null, null, null, null));
 
 		for (AiJobCreationRequest aiRequest : invalid)
 			assertThrows(IllegalArgumentException.class, () -> service.requireAiJobFields(aiRequest));
@@ -314,7 +358,7 @@ class HttpJobCreationServiceAiJobTest {
 	@Test
 	void aDescriptionOverTheLimitIsRejected() {
 		AiJobCreationRequest tooLong = new AiJobCreationRequest(5L, "x".repeat(HttpJob.MAX_AI_DESCRIPTION_LENGTH + 1),
-				1L, null, Set.of(), null, null, null, null);
+				1L, null, Set.of(), null, null, null, null, null);
 
 		IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
 				() -> service.requireAiJobFields(tooLong));
@@ -324,7 +368,7 @@ class HttpJobCreationServiceAiJobTest {
 	@Test
 	void aDescriptionAtTheLimitPasses() {
 		service.requireAiJobFields(new AiJobCreationRequest(5L, "x".repeat(HttpJob.MAX_AI_DESCRIPTION_LENGTH), 1L,
-				null, Set.of(), null, null, null, null));
+				null, Set.of(), null, null, null, null, null));
 	}
 
 	@Test
@@ -433,7 +477,7 @@ class HttpJobCreationServiceAiJobTest {
 		when(agentContextService.resolveContextTargets(9L)).thenReturn(List.of(target(true)));
 		when(wordlistRepo.findAllById(Set.of(3L))).thenReturn(List.of());
 		AiJobCreationRequest withWordlist = new AiJobCreationRequest(5L, "checks the id parameter", 1L,
-				Duration.SHORT, Set.of(3L), null, null, null, null);
+				Duration.SHORT, Set.of(3L), null, null, null, null, null);
 
 		assertThrows(jakarta.persistence.EntityNotFoundException.class,
 				() -> service.createDraftAiNarrowJob(CONTEXT_UUID, withWordlist));

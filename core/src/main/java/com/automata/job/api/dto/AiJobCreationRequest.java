@@ -8,6 +8,7 @@ import com.automata.routine.common.enums.Duration;
 import com.fasterxml.jackson.databind.JsonNode;
 
 public record AiJobCreationRequest(Long requestId, String aiDescription, Long routineId, Duration duration,
-		Set<Long> wordlistsIds, Integer rate, ResultsVerbosity verbosity, Integer priority, JsonNode customConfig) {
+		Set<Long> wordlistsIds, Integer rate, ResultsVerbosity verbosity, Integer priority, JsonNode customConfig,
+		Long hypothesisId) {
 
 }

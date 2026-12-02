@@ -65,7 +65,7 @@ public class HttpJobQueryService {
 	public Page<RequestJobSummaryInternalDto> getJobsOfRequest(UUID contextUuid, Long requestId,
 			Set<JobState> states, Pageable pageable) {
 
-		HttpJobFilter filter = new HttpJobFilter(null, null, null, null, states, null, null, requestId);
+		HttpJobFilter filter = new HttpJobFilter(null, null, null, null, states, null, null, requestId, null, null);
 
 		return jobRepo.findAll(HttpJobUtils.buildSpecification(filter), pageable)
 				.map(job -> RequestJobSummaryInternalDto.of(job, contextUuid));

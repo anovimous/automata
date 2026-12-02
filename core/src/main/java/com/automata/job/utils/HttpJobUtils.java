@@ -54,14 +54,16 @@ public abstract class HttpJobUtils {
 		return Specification.<HttpJob>unrestricted().and(hasProgramId(filter.programId()))
 				.and(hasRoutineId(filter.routineId())).and(hasScope(filter.scope()))
 				.and(hasCurrentStates(filter.currentStates())).and(hasCreatedBy(filter.createdBy()))
-				.and(hasAgentContextId(filter.agentContextId())).and(hasTargetRequestId(filter.targetRequestId()));
+				.and(hasAgentContextId(filter.agentContextId())).and(hasTargetRequestId(filter.targetRequestId()))
+				.and(hasHypothesisId(filter.hypothesisId())).and(isAwaitingAiResult(filter.awaitingAiResult()));
 	}
 
 	private static Specification<HttpJob> buildNarrowSpecification(HttpJobFilter filter) {
 		return Specification.<HttpJob>unrestricted().and(hasProgramId(filter.programId()))
 				.and(hasRoutineId(filter.routineId())).and(hasScope(filter.scope()))
 				.and(hasCurrentStates(filter.currentStates())).and(hasHostId(filter.hostId()))
-				.and(hasCreatedBy(filter.createdBy())).and(hasAgentContextId(filter.agentContextId())).and(hasTargetRequestId(filter.targetRequestId()));
+				.and(hasCreatedBy(filter.createdBy())).and(hasAgentContextId(filter.agentContextId())).and(hasTargetRequestId(filter.targetRequestId()))
+				.and(hasHypothesisId(filter.hypothesisId())).and(isAwaitingAiResult(filter.awaitingAiResult()));
 	}
 
 	private static Specification<HttpJob> hasHostId(Long hostId) {
@@ -94,6 +96,22 @@ public abstract class HttpJobUtils {
 	private static Specification<HttpJob> hasAgentContextId(Long agentContextId) {
 		return (root, query, cb) -> agentContextId == null ? null
 				: cb.equal(root.get("agentContext").get("id"), agentContextId);
+	}
+
+	private static Specification<HttpJob> hasHypothesisId(Long hypothesisId) {
+		return (root, query, cb) -> hypothesisId == null ? null
+				: cb.equal(root.get("hypothesis").get("id"), hypothesisId);
+	}
+
+	// Only true filters: an AI job that ended and has no result summary yet. False and null add nothing.
+	private static Specification<HttpJob> isAwaitingAiResult(Boolean awaitingAiResult) {
+		return (root, query, cb) -> {
+			if (awaitingAiResult == null || !awaitingAiResult)
+				return null;
+			return cb.and(cb.equal(root.get("createdBy"), JobCreator.AI),
+					root.get("genericDetails").get("currentState").in(JobState.terminalStates()),
+					cb.isNull(root.get("aiResult")));
+		};
 	}
 
 	// Only narrow jobs point at requests; a wide job has no target request, so it never matches

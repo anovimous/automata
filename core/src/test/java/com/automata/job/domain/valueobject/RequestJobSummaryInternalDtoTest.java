@@ -88,4 +88,35 @@ class RequestJobSummaryInternalDtoTest {
 		assertEquals(JobOrigin.USER, RequestJobSummaryInternalDto.of(job(JobCreator.USER, null), CONTEXT).origin());
 	}
 
+	private HttpJob withHypothesis(HttpJob job) {
+		com.automata.hypothesis.Hypothesis hypothesis = new com.automata.hypothesis.Hypothesis();
+		hypothesis.setId(12L);
+		job.setHypothesis(hypothesis);
+		return job;
+	}
+
+	@Test
+	void theHypothesisIsShownForAJobOfThisContext() {
+		assertEquals(12L, RequestJobSummaryInternalDto
+				.of(withHypothesis(job(JobCreator.AI, CONTEXT)), CONTEXT).hypothesisId());
+	}
+
+	@Test
+	void theHypothesisIsLeftOutForAJobOfAnotherContext() {
+		org.junit.jupiter.api.Assertions.assertNull(RequestJobSummaryInternalDto
+				.of(withHypothesis(job(JobCreator.AI, UUID.randomUUID())), CONTEXT).hypothesisId());
+	}
+
+	@Test
+	void theHypothesisIsLeftOutForAUserJob() {
+		org.junit.jupiter.api.Assertions.assertNull(RequestJobSummaryInternalDto
+				.of(withHypothesis(job(JobCreator.USER, null)), CONTEXT).hypothesisId());
+	}
+
+	@Test
+	void aJobOfThisContextWithoutAHypothesisHasNone() {
+		org.junit.jupiter.api.Assertions.assertNull(
+				RequestJobSummaryInternalDto.of(job(JobCreator.AI, CONTEXT), CONTEXT).hypothesisId());
+	}
+
 }

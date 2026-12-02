@@ -11,7 +11,7 @@ import com.automata.job.domain.model.enums.JobState;
 
 public record HttpJobSummaryInternalDto(Long id, Instant creationDate, HttpJobScope scope, JobState currentState,
 		Integer priority, Integer rate, Long routineId, String routineKey, JobCreator createdBy, boolean approved,
-		boolean terminal, boolean waitingForAction) {
+		boolean terminal, boolean waitingForAction, Long hypothesisId) {
 
 	public static HttpJobSummaryInternalDto of(HttpJob job) {
 		HttpJobGenericDetails details = job.getGenericDetails();
@@ -19,7 +19,8 @@ public record HttpJobSummaryInternalDto(Long id, Instant creationDate, HttpJobSc
 				details.getCurrentState(), details.getPriority(), details.getRate(), job.getRoutine().getId(),
 				job.getRoutine().getKey(), job.getCreatedBy(), job.isApproved(), details.getCurrentState().isTerminal(),
 				HttpJobUtils.isWaitingForAction(details.getCurrentState(), job.getCreatedBy(), job.isApproved(),
-						details.getConfigFileStatus()));
+						details.getConfigFileStatus()),
+				job.getHypothesis() == null ? null : job.getHypothesis().getId());
 	}
 
 }

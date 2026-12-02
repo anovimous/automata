@@ -99,4 +99,26 @@ class HttpJobSummaryInternalDtoTest {
 		assertFalse(dto.waitingForAction());
 	}
 
+	@Test
+	void ofCarriesTheIdOfTheHypothesisWhenThereIsOne() {
+		WideHttpJob job = new WideHttpJob();
+		job.setId(4L);
+		job.setCreationDate(Instant.EPOCH);
+		job.setGenericDetails(HttpJobGenericDetails.builder().httpJobScope(HttpJobScope.WIDE)
+				.currentState(JobState.RUNNING).priority(1).rate(10).build());
+		Routine routine = new Routine();
+		routine.setId(3L);
+		routine.setKey("masser");
+		job.setRoutine(routine);
+		job.setCreatedBy(JobCreator.AI);
+		com.automata.hypothesis.Hypothesis hypothesis = new com.automata.hypothesis.Hypothesis();
+		hypothesis.setId(12L);
+
+		assertEquals(null, HttpJobSummaryInternalDto.of(job).hypothesisId());
+
+		job.setHypothesis(hypothesis);
+
+		assertEquals(12L, HttpJobSummaryInternalDto.of(job).hypothesisId());
+	}
+
 }

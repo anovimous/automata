@@ -17,6 +17,8 @@ import com.automata.agentcontext.AgentContextService;
 import com.automata.agentcontext.common.dto.ResolvedTarget;
 import com.automata.host.Host;
 import com.automata.host.HostRepository;
+import com.automata.hypothesis.Hypothesis;
+import com.automata.hypothesis.HypothesisRepository;
 import com.automata.job.api.dto.AiJobCreationRequest;
 import com.automata.job.api.dto.GenericHttpJobDetailsDto;
 import com.automata.job.api.dto.NarrowHttpJobDetailsDto;
@@ -59,6 +61,8 @@ import lombok.RequiredArgsConstructor;
 public class HttpJobCreationService {
 
 	private final HttpJobRepository jobRepo;
+
+	private final HypothesisRepository hypothesisRepo;
 
 	private final RoutineRepository routineRepo;
 
@@ -250,6 +254,10 @@ public class HttpJobCreationService {
 				.currentState(JobState.DRAFT).verbosity(verbosity).priority(priority).rate(rate)
 				.targetSelector(targetSelector).customConfig(aiRequest.customConfig()).build();
 
+		Hypothesis hypothesis = aiRequest.hypothesisId() == null ? null
+				: hypothesisRepo.findByIdAndAgentContextId(aiRequest.hypothesisId(), context.getId())
+						.orElseThrow(() -> new EntityNotFoundException("Hypothesis not found"));
+
 		NarrowHttpJobBuilder<?, ?> builder = NarrowHttpJob.builder();
 		builder.routine(routine);
 		builder.genericDetails(genericDetails);
@@ -257,6 +265,7 @@ public class HttpJobCreationService {
 		builder.host(host);
 		builder.program(host.getProgram());
 		builder.tenant(request.getTenant());
+		builder.hypothesis(hypothesis);
 		builder.createdBy(JobCreator.AI);
 		builder.agentContext(context);
 		builder.approved(target.autoApproval());

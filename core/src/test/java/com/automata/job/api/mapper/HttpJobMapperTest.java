@@ -27,7 +27,7 @@ class HttpJobMapperTest {
 	@Test
 	void requestJobSummaryKeepsTheOrigin() {
 		RequestJobSummaryResponseDto dto = HttpJobMapper.toResponseDto(new RequestJobSummaryInternalDto(4L,
-				Instant.EPOCH, HttpJobScope.NARROW, JobState.FINISHED, 2, 30, "fuzz", true, true, false, JobOrigin.OTHER_CONTEXT));
+				Instant.EPOCH, HttpJobScope.NARROW, JobState.FINISHED, 2, 30, "fuzz", true, true, false, JobOrigin.OTHER_CONTEXT, 9L));
 
 		assertEquals(4L, dto.id());
 		assertEquals("fuzz", dto.routineKey());
@@ -44,7 +44,7 @@ class HttpJobMapperTest {
 		var config = JsonNodeFactory.instance.objectNode().put("flags", "-x");
 		HttpJobFullDetailsInternalDto full = new HttpJobFullDetailsInternalDto(4L, HttpJobScope.NARROW,
 				JobState.FAILED, null, null, 2, 30, null, null, config, 1L, "program", 7L, "fuzz", "boom", null, null,
-				null, "desc", "result", JobCreator.AI, true, owner);
+				null, "desc", "result", JobCreator.AI, true, owner, 9L);
 
 		RequestJobResponseDto dto = HttpJobMapper.toRequestJobResponseDto(full, asking);
 
@@ -67,7 +67,7 @@ class HttpJobMapperTest {
 				JobState.RUNNING, null, 3, 20, null, null, null, 11L, "prog", 12L, "routine-key", "it broke",
 				null,
 				com.automata.job.domain.model.enums.ConfigFileStatus.FAILED, "S3 is down", "test description",
-				"test result", JobCreator.AI, false, CONTEXT_UUID);
+				"test result", JobCreator.AI, false, CONTEXT_UUID, 9L);
 
 		HttpJobResponseDto response = HttpJobMapper.toResponseDto(dto);
 
@@ -100,7 +100,7 @@ class HttpJobMapperTest {
 				null, null, 1, 10, null, null, null, 1L, "p", 1L, "r", null,
 				null,
 				com.automata.job.domain.model.enums.ConfigFileStatus.READY, null, null, null, JobCreator.AI, false,
-				null);
+				null, null);
 
 		HttpJobResponseDto response = HttpJobMapper.toResponseDto(dto);
 
@@ -115,7 +115,7 @@ class HttpJobMapperTest {
 				JobState.FINISHED, null, null, 1, 10, null, null, null, 1L, "p", 1L, "r", null,
 				null,
 				com.automata.job.domain.model.enums.ConfigFileStatus.READY, null, null, null, JobCreator.AI, true,
-				null);
+				null, null);
 
 		assertTrue(HttpJobMapper.toResponseDto(dto).terminal());
 		assertTrue(HttpJobMapper.toRequestJobResponseDto(dto, java.util.UUID.randomUUID()).terminal());
@@ -126,7 +126,7 @@ class HttpJobMapperTest {
 	void fullDetailsWithNullAiFieldsAreMapped() {
 		HttpJobFullDetailsInternalDto dto = new HttpJobFullDetailsInternalDto(1L, HttpJobScope.NARROW,
 				JobState.DRAFT, null, null, 1, 10, null, null, null, 1L, "p", 1L, "r", null, null, null, null, null,
-				null, JobCreator.USER, true, null);
+				null, JobCreator.USER, true, null, null);
 
 		HttpJobResponseDto response = HttpJobMapper.toResponseDto(dto);
 
@@ -140,7 +140,7 @@ class HttpJobMapperTest {
 	@Test
 	void summaryDtoMapsCreatedByAndApproved() {
 		HttpJobSummaryInternalDto dto = new HttpJobSummaryInternalDto(1L, Instant.EPOCH, HttpJobScope.NARROW,
-				JobState.RUNNING, 2, 30, 5L, "fuzz", JobCreator.AI, false, false, false);
+				JobState.RUNNING, 2, 30, 5L, "fuzz", JobCreator.AI, false, false, false, 9L);
 
 		HttpJobSummaryResponseDto response = HttpJobMapper.toResponseDto(dto);
 
@@ -153,7 +153,7 @@ class HttpJobMapperTest {
 	@Test
 	void summaryDtoMapsUserCreatedApproved() {
 		HttpJobSummaryInternalDto dto = new HttpJobSummaryInternalDto(2L, Instant.EPOCH, HttpJobScope.WIDE,
-				JobState.DRAFT, 1, 10, 3L, "masser", JobCreator.USER, true, false, true);
+				JobState.DRAFT, 1, 10, 3L, "masser", JobCreator.USER, true, false, true, null);
 
 		HttpJobSummaryResponseDto response = HttpJobMapper.toResponseDto(dto);
 
@@ -169,7 +169,7 @@ class HttpJobMapperTest {
 				null, null, 1, 10, null, null, null, 1L, "p", 1L, "r", "boom",
 				com.automata.job.domain.model.enums.FailureCategory.TOOL_EXIT,
 				com.automata.job.domain.model.enums.ConfigFileStatus.READY, null, null, null, JobCreator.AI, true,
-				null);
+				null, null);
 
 		assertEquals(com.automata.job.domain.model.enums.FailureCategory.TOOL_EXIT,
 				HttpJobMapper.toResponseDto(dto).failureCategory());
@@ -182,9 +182,50 @@ class HttpJobMapperTest {
 		HttpJobFullDetailsInternalDto dto = new HttpJobFullDetailsInternalDto(1L, HttpJobScope.NARROW, JobState.RUNNING,
 				null, null, 1, 10, null, null, null, 1L, "p", 1L, "r", null, null,
 				com.automata.job.domain.model.enums.ConfigFileStatus.READY, null, null, null, JobCreator.AI, true,
-				null);
+				null, null);
 
 		assertNull(HttpJobMapper.toResponseDto(dto).failureCategory());
+	}
+
+	@Test
+	void theHypothesisIsMappedInTheFullAndTheSummaryResponse() {
+		HttpJobFullDetailsInternalDto full = new HttpJobFullDetailsInternalDto(1L, HttpJobScope.NARROW,
+				JobState.RUNNING, null, null, 1, 10, null, null, null, 1L, "p", 1L, "r", null, null,
+				com.automata.job.domain.model.enums.ConfigFileStatus.READY, null, null, null, JobCreator.AI, true,
+				null, 12L);
+		HttpJobSummaryInternalDto summary = new HttpJobSummaryInternalDto(1L, Instant.EPOCH, HttpJobScope.NARROW,
+				JobState.RUNNING, 2, 30, 5L, "fuzz", JobCreator.AI, true, false, false, 12L);
+
+		assertEquals(12L, HttpJobMapper.toResponseDto(full).hypothesisId());
+		assertEquals(12L, HttpJobMapper.toResponseDto(summary).hypothesisId());
+	}
+
+	@Test
+	void theRequestHistoryShowsTheHypothesisOnlyForTheAskingContext() {
+		java.util.UUID asking = java.util.UUID.randomUUID();
+		HttpJobFullDetailsInternalDto ofThisContext = new HttpJobFullDetailsInternalDto(1L, HttpJobScope.NARROW,
+				JobState.RUNNING, null, null, 1, 10, null, null, null, 1L, "p", 1L, "r", null, null,
+				com.automata.job.domain.model.enums.ConfigFileStatus.READY, null, null, null, JobCreator.AI, true,
+				asking, 12L);
+		HttpJobFullDetailsInternalDto ofAnotherContext = new HttpJobFullDetailsInternalDto(1L, HttpJobScope.NARROW,
+				JobState.RUNNING, null, null, 1, 10, null, null, null, 1L, "p", 1L, "r", null, null,
+				com.automata.job.domain.model.enums.ConfigFileStatus.READY, null, null, null, JobCreator.AI, true,
+				java.util.UUID.randomUUID(), 12L);
+		HttpJobFullDetailsInternalDto ofAUser = new HttpJobFullDetailsInternalDto(1L, HttpJobScope.NARROW,
+				JobState.RUNNING, null, null, 1, 10, null, null, null, 1L, "p", 1L, "r", null, null,
+				com.automata.job.domain.model.enums.ConfigFileStatus.READY, null, null, null, JobCreator.USER, true,
+				null, 12L);
+
+		assertEquals(12L, HttpJobMapper.toRequestJobResponseDto(ofThisContext, asking).hypothesisId());
+		assertNull(HttpJobMapper.toRequestJobResponseDto(ofAnotherContext, asking).hypothesisId());
+		assertNull(HttpJobMapper.toRequestJobResponseDto(ofAUser, asking).hypothesisId());
+	}
+
+	@Test
+	void theRequestJobSummaryKeepsTheHypothesisItWasGiven() {
+		assertEquals(12L, HttpJobMapper.toResponseDto(new RequestJobSummaryInternalDto(4L, Instant.EPOCH,
+				HttpJobScope.NARROW, JobState.FINISHED, 2, 30, "fuzz", true, true, false, JobOrigin.THIS_CONTEXT, 12L))
+				.hypothesisId());
 	}
 
 }

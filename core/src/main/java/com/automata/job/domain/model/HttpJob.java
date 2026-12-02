@@ -7,6 +7,7 @@ import java.util.List;
 import org.hibernate.annotations.CreationTimestamp;
 
 import com.automata.agentcontext.AgentContext;
+import com.automata.hypothesis.Hypothesis;
 import com.automata.job.domain.model.embedded.HttpJobGenericDetails;
 import com.automata.job.domain.model.enums.JobCreator;
 import com.automata.program.Program;
@@ -99,5 +100,9 @@ public abstract class HttpJob {
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	private AgentContext agentContext;
+
+	// The hypothesis an AI job tests; only an AI job created through the scoped route has one
+	@ManyToOne(fetch = FetchType.LAZY)
+	private Hypothesis hypothesis;
 
 }

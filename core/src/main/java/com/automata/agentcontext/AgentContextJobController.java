@@ -56,11 +56,14 @@ public class AgentContextJobController {
 	@GetMapping("")
 	public ResponseEntity<PageHolderResponse<HttpJobSummaryResponseDto>> getJobs(@PathVariable UUID uuid,
 			@RequestParam(required = false) Set<JobState> states,
+			@RequestParam(required = false) Long hypothesisId,
+			@RequestParam(required = false) Boolean awaitingAiResult,
 			@PageableDefault(size = 20, sort = { "creationDate" }, direction = Sort.Direction.DESC) Pageable pageable) {
 
 		Long contextId = contextService.getContextByUuid(uuid).getId();
 
-		HttpJobFilter filter = new HttpJobFilter(null, null, null, null, states, JobCreator.AI, contextId, null);
+		HttpJobFilter filter = new HttpJobFilter(null, null, null, null, states, JobCreator.AI, contextId, null,
+				hypothesisId, awaitingAiResult);
 
 		Page<HttpJobSummaryInternalDto> internalDtos = queryService.getAllJobs(filter, pageable);
 
