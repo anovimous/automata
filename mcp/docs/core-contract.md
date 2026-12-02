@@ -89,7 +89,7 @@ the client sends; `page` and `size` are always sent (clamped).
 | `create_wordlist` | `POST /api/wordlists` | multipart: `file`, optional JSON part `metadata` | 201 + `Location` |
 | `create_finding` | `POST base/findings` | | 201 + `Location` |
 | `get_finding` | `GET base/findings/{fid}` | | 200 |
-| `list_findings` | `GET base/findings` | `requestId`, `jobId`, `status`, `humanVerdict`, `createdBy`, paging | 200 page |
+| `list_findings` | `GET base/findings` | `requestId`, `jobId`, `hypothesisId`, `status`, `humanVerdict`, `createdBy`, `minSeverity`, paging | 200 page |
 | `update_finding` | `PATCH base/findings/{fid}` | | 204 |
 | `export_body_property_names` | `GET /api/export/body-properties` | `hostId` only | 200 `text/plain`, one name per line |
 | `add_request` | `POST /api/external/ai/requests` | | 201 + `RequestSummaryResponse` |

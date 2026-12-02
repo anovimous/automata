@@ -48,9 +48,9 @@ result: ask the user to check the worker.
 6. For each finished job read `get_job_result`, then write your conclusion with \
 `set_job_ai_result`: what was tested, what you saw, whether the hypothesis held, and the decision.
 
-7. If a vulnerability is verified, record it with `create_finding`, with evidence, severity, \
-confidence and, for a confirmed one, the reproduction steps. Read `list_findings` first: the human \
-verdicts on earlier findings show what people consider real.
+7. If a vulnerability is verified, record it with `create_finding`, with evidence, impact, \
+severity, confidence and the reproduction steps (always required). Read `list_findings` first: \
+the human verdicts on earlier findings show what people consider real.
 
 Rules: stay inside your context; never put credentials or tokens in a finding; do not repeat a \
 test that already ended unless you change something; cancel (`cancel_job`) only jobs you started \

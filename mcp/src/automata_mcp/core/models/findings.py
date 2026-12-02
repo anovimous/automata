@@ -4,8 +4,9 @@ from automata_mcp.core.models.enums import FindingCreator, FindingStatus, HumanV
 
 class AgentFindingSummary(CoreModel):
     id: int
-    request_id: int
+    request_ids: list[int] = []
     host_id: int | None = None
+    hypothesis_id: int | None = None
     vulnerability_id: int | None = None
     severity: float
     status: FindingStatus
@@ -19,18 +20,25 @@ class AgentFindingSummary(CoreModel):
 class AgentFindingDetailed(CoreModel):
     id: int
     creation_date: str | None = None
-    request_id: int
+    request_ids: list[int] = []
     host_id: int | None = None
-    job_id: int | None = None
+    job_ids: list[int] = []
+    caido_request_ids: list[int] | None = None
+    hypothesis_id: int | None = None
     vulnerability_id: int | None = None
     severity: float
+    severity_vector: str | None = None
     status: FindingStatus
     confidence: float
     evidence: str
-    poc_reproduction_steps: str | None = None
+    impact: str | None = None
+    ai_description: str | None = None
+    preconditions: list[str] | None = None
+    reproduction_steps: list[str] = []
+    finder_reasoning: str | None = None
+    state_changing: bool = False
     created_by: FindingCreator
     origin: Origin
-    ai_description: str | None = None
     human_verdict: HumanVerdict | None = None
     human_comment: str | None = None
     reviewed_at: str | None = None
@@ -39,28 +47,48 @@ class AgentFindingDetailed(CoreModel):
 class AiFindingCreation(CoreRequest):
     """Body of ``POST .../findings``; the core sets the creator and the context."""
 
-    request_id: int
-    job_id: int | None = None
+    host_id: int
     vulnerability_id: int
     severity: float
     status: FindingStatus
     confidence: float
     evidence: str
-    poc_reproduction_steps: str | None = None
+    impact: str
+    reproduction_steps: list[str]
+    request_ids: list[int] | None = None
+    job_ids: list[int] | None = None
+    caido_request_ids: list[int] | None = None
+    hypothesis_id: int | None = None
+    severity_vector: str | None = None
+    preconditions: list[str] | None = None
     ai_description: str | None = None
+    finder_reasoning: str | None = None
+    state_changing: bool | None = None
 
 
 class FindingPatch(CoreRequest):
     """Body of ``PATCH .../findings/{id}``: only the fields to change are sent, never a null.
 
-    To clear a text field, set the matching ``set_..._null`` flag to True.
+    A list that is sent replaces the whole list. To clear a nullable text, set the matching
+    ``set_..._null`` flag to True.
     """
 
     severity: float | None = None
     status: FindingStatus | None = None
     confidence: float | None = None
     evidence: str | None = None
-    poc_reproduction_steps: str | None = None
-    set_poc_reproduction_steps_null: bool | None = None
+    impact: str | None = None
+    severity_vector: str | None = None
+    set_severity_vector_null: bool | None = None
     ai_description: str | None = None
     set_ai_description_null: bool | None = None
+    finder_reasoning: str | None = None
+    set_finder_reasoning_null: bool | None = None
+    state_changing: bool | None = None
+    hypothesis_id: int | None = None
+    set_hypothesis_null: bool | None = None
+    request_ids: list[int] | None = None
+    job_ids: list[int] | None = None
+    caido_request_ids: list[int] | None = None
+    preconditions: list[str] | None = None
+    reproduction_steps: list[str] | None = None

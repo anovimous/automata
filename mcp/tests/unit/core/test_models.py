@@ -335,9 +335,9 @@ def test_patch_sends_only_the_given_fields() -> None:
 
 
 def test_patch_flags_to_clear_a_field_are_sent_only_when_set() -> None:
-    payload = FindingPatch(set_poc_reproduction_steps_null=True).to_payload()
+    payload = FindingPatch(set_hypothesis_null=True).to_payload()
 
-    assert payload == {"setPocReproductionStepsNull": True}
+    assert payload == {"setHypothesisNull": True}
 
 
 def test_patch_keeps_a_status_given_as_an_enum() -> None:

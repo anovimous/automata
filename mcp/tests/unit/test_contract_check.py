@@ -84,7 +84,9 @@ def test_the_recorded_requests_are_the_ones_the_client_sends(calls: list[contrac
     assert by_name["list_findings"].query == (
         "createdBy",
         "humanVerdict",
+        "hypothesisId",
         "jobId",
+        "minSeverity",
         "page",
         "requestId",
         "size",
