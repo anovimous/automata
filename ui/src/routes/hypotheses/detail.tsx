@@ -376,6 +376,15 @@ export function HypothesisDetailRoute() {
                     ))}
                   </div>
                 </div>
+                <div>
+                  <Link
+                    to="/findings"
+                    search={{ hypothesisId }}
+                    className="text-xs hover:underline"
+                  >
+                    Findings of this hypothesis
+                  </Link>
+                </div>
                 <div className="text-[11px] text-muted-foreground">
                   Created {formatDate(h.creationDate)} by{" "}
                   {h.creatorType === "HUMAN" ? "a person" : (h.creatorLabel ?? "an agent")}
