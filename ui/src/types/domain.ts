@@ -779,6 +779,8 @@ export interface AgentContextDetailed {
   defaultPriority?: number | null;
   maxRate: number;
   defaultJobRate: number;
+  // hours a ticket waits before it expires; empty means tickets of the context do not expire
+  ticketExpiryTime?: number | null;
   creationDate?: string | null;
   items: AgentContextItem[];
 }
@@ -795,6 +797,7 @@ export interface AgentContextCreationRequest {
   defaultPriority?: number;
   maxRate: number;
   defaultJobRate: number;
+  ticketExpiryTime?: number;
   tenantIds?: number[];
 }
 
@@ -813,6 +816,8 @@ export interface AgentContextPatchRequest {
   setDefaultPriorityNull?: boolean;
   maxRate?: number;
   defaultJobRate?: number;
+  ticketExpiryTime?: number;
+  setTicketExpiryTimeNull?: boolean;
 }
 
 export interface AgentContextItemAddRequest {

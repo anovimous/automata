@@ -51,6 +51,7 @@ export function CreateAgentContextDialog({
   const [verbosity, setVerbosity] = React.useState<string>(NONE);
   const [priority, setPriority] = React.useState("");
   const [maxRate, setMaxRate] = React.useState("");
+  const [ticketExpiry, setTicketExpiry] = React.useState("");
   const [defaultJobRate, setDefaultJobRate] = React.useState("");
 
   const createMut = useCreateAgentContext();
@@ -72,6 +73,7 @@ export function CreateAgentContextDialog({
       setPriority("");
       setMaxRate("");
       setDefaultJobRate("");
+      setTicketExpiry("");
     }
   }, [open, initialHostId]);
 
@@ -96,6 +98,7 @@ export function CreateAgentContextDialog({
         defaultPriority: priority ? Number(priority) : undefined,
         maxRate: Number(maxRate),
         defaultJobRate: Number(defaultJobRate),
+        ticketExpiryTime: ticketExpiry.trim() ? Number(ticketExpiry) : undefined,
       });
       toast({ title: "Agent context created", variant: "success" });
       onOpenChange(false);
@@ -263,6 +266,16 @@ export function CreateAgentContextDialog({
                 value={defaultJobRate}
                 onChange={(e) => setDefaultJobRate(e.target.value)}
                 placeholder="required, at most the max rate"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ctx-ticket-expiry">Ticket expiry (hours)</Label>
+              <Input
+                id="ctx-ticket-expiry"
+                type="number"
+                value={ticketExpiry}
+                onChange={(e) => setTicketExpiry(e.target.value)}
+                placeholder="empty: no expiry"
               />
             </div>
           </div>

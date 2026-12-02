@@ -56,7 +56,7 @@ backend DTO records one to one, the clients are in `src/api`.
 | Route | Screen |
 | --- | --- |
 | `/api/findings` (GET, POST, PATCH, DELETE, `POST .../{id}/review`) | Findings list, finding page (edit, review), "Report finding" |
-| `/api/agent-contexts` (GET, POST, PATCH, DELETE) | Agent contexts list / create, context page |
+| `/api/agent-contexts` (GET, POST, PATCH, DELETE) | Agent contexts list / create, context page (the create dialog and the edit form have a "Ticket expiry (hours)" input, empty means no expiry; clearing it sends `setTicketExpiryTimeNull`) |
 | `POST/DELETE .../{id}/items`, `.../{id}/tenants` | Context page, "Add to agent context" on request / equality set pages |
 | `GET .../{id}/resolved-requests` | Context page, "Resolved requests" |
 
