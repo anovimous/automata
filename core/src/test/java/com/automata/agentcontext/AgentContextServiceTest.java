@@ -65,6 +65,8 @@ class AgentContextServiceTest {
 	@Mock
 	com.automata.tenant.TenantService tenantService;
 	@Mock
+	com.automata.loginguide.LoginGuideService loginGuideService;
+	@Mock
 	com.automata.job.repository.HttpJobRepository jobRepo;
 	@Mock
 	com.automata.finding.FindingRepository findingRepo;
@@ -784,6 +786,30 @@ class AgentContextServiceTest {
 		when(tenantRepo.findAllById(List.of(4L))).thenReturn(List.of(tenant(4L, host(2L))));
 
 		assertThrows(IllegalArgumentException.class, () -> service.createContext(creationWithTenants(List.of(4L))));
+	}
+
+	// ---- login guide of the context's host
+
+	@Test
+	void contextLoginGuideIsTheGuideOfTheContextsHost() {
+		AgentContext ctx = AgentContext.builder().id(1L).host(host(8L)).build();
+		when(contextRepo.findByUuid(java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")))
+				.thenReturn(Optional.of(ctx));
+		com.automata.loginguide.LoginGuide guide = com.automata.loginguide.LoginGuide.builder().id(3L).build();
+		when(loginGuideService.get(8L)).thenReturn(guide);
+
+		assertEquals(guide, service.getContextLoginGuide(java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")));
+	}
+
+	@Test
+	void contextLoginGuideOfAHostWithoutGuideIsNotFound() {
+		AgentContext ctx = AgentContext.builder().id(1L).host(host(8L)).build();
+		when(contextRepo.findByUuid(java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")))
+				.thenReturn(Optional.of(ctx));
+		when(loginGuideService.get(8L)).thenThrow(new EntityNotFoundException("Login guide not found"));
+
+		assertThrows(EntityNotFoundException.class,
+				() -> service.getContextLoginGuide(java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")));
 	}
 
 	// ---- credentials and session of a tenant of the context

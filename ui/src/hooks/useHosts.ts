@@ -2,13 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { hostsApi } from "@/api";
 import { recordActivity } from "@/lib/activity";
 import type { Pageable } from "@/types/pagination";
-import type { HostCreationRequest, PatchHostRequest } from "@/types/domain";
+import type { HostCreationRequest, LoginGuideRequest, PatchHostRequest } from "@/types/domain";
 
 export const hostsKeys = {
   all: ["hosts"] as const,
   list: (programId: number, query?: string, pageable?: Pageable) =>
     ["hosts", "list", { programId, query, pageable }] as const,
   detail: (id: number) => ["hosts", "detail", id] as const,
+  loginGuide: (hostId: number) => ["hosts", "login-guide", hostId] as const,
 };
 
 export function useHosts(programId: number | null | undefined, query?: string, pageable?: Pageable) {
@@ -78,6 +79,35 @@ export function useDeleteHost() {
         hostId: vars.id,
         programId: vars.programId,
       });
+    },
+  });
+}
+
+export function useLoginGuide(hostId: number | null | undefined) {
+  return useQuery({
+    enabled: hostId !== null && hostId !== undefined,
+    queryKey: hostsKeys.loginGuide(hostId ?? -1),
+    queryFn: () => hostsApi.getLoginGuide(hostId as number),
+  });
+}
+
+export function usePutLoginGuide() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ hostId, req }: { hostId: number; req: LoginGuideRequest }) =>
+      hostsApi.putLoginGuide(hostId, req),
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: hostsKeys.loginGuide(vars.hostId) });
+    },
+  });
+}
+
+export function useDeleteLoginGuide() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ hostId }: { hostId: number }) => hostsApi.deleteLoginGuide(hostId),
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: hostsKeys.loginGuide(vars.hostId) });
     },
   });
 }

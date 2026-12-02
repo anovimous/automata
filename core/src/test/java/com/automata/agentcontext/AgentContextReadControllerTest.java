@@ -397,6 +397,30 @@ class AgentContextReadControllerTest {
 		mvc.perform(get(BASE + "/tenants")).andExpect(status().isNotFound());
 	}
 
+	// login guide
+
+	@Test
+	void loginGuide_isTheThreeFieldsOfTheGuideOfTheContextsHostWithoutIds() throws Exception {
+		when(contextService.getContextLoginGuide(UUID_OF_CONTEXT))
+				.thenReturn(com.automata.loginguide.LoginGuide.builder().id(3L).host(com.automata.host.Host.of(8L))
+						.loginUrl("https://x.test/login").loginInstructions("POST the form")
+						.sessionCheckUrl("https://x.test/me").build());
+
+		mvc.perform(get(BASE + "/login-guide")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.loginUrl").value("https://x.test/login"))
+				.andExpect(jsonPath("$.loginInstructions").value("POST the form"))
+				.andExpect(jsonPath("$.sessionCheckUrl").value("https://x.test/me"))
+				.andExpect(jsonPath("$.id").doesNotExist()).andExpect(jsonPath("$.hostId").doesNotExist());
+	}
+
+	@Test
+	void loginGuide_ofAHostWithoutGuide_is404() throws Exception {
+		when(contextService.getContextLoginGuide(UUID_OF_CONTEXT))
+				.thenThrow(new EntityNotFoundException("Login guide not found"));
+
+		mvc.perform(get(BASE + "/login-guide")).andExpect(status().isNotFound());
+	}
+
 	// host
 
 	@Test

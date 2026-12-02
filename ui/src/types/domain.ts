@@ -107,6 +107,26 @@ export interface PatchProgramRequest {
 }
 
 // -----------------------------------------------------------------------------
+// Login guide of a host (where and how to log in, and the URL that tells whether
+// a session expired). A host has at most one.
+// -----------------------------------------------------------------------------
+export interface LoginGuide {
+  id: number;
+  hostId: number;
+  loginUrl: string;
+  loginInstructions: string;
+  sessionCheckUrl: string;
+}
+
+export interface LoginGuideRequest {
+  loginUrl: string;
+  loginInstructions: string;
+  sessionCheckUrl: string;
+}
+
+export const LOGIN_INSTRUCTIONS_MAX_LENGTH = 2000;
+
+// -----------------------------------------------------------------------------
 // Hosts
 // -----------------------------------------------------------------------------
 export interface HostDetailed {

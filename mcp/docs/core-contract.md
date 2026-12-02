@@ -46,6 +46,7 @@ the client sends; `page` and `size` are always sent (clamped).
 | `list_resolved_targets` | `GET base/resolved-requests` | | 200 list |
 | `get_host` | `GET base/host` | | 200 |
 | `list_tenants` | `GET base/tenants` | | 200 list |
+| `get_login_guide` | `GET base/login-guide` | | 200 |
 | `get_tenant_credentials` | `GET base/tenants/{tid}/credentials` | | 200 |
 | `set_tenant_session` | `PUT base/tenants/{tid}/session` | | 204 |
 | `list_context_requests` | `GET base/requests` | `equalitySetId`, paging | 200 page |
@@ -91,6 +92,7 @@ of 0.5 s then 1 s. POST and PATCH are never retried.
 | `ResolvedTarget` | `context.ResolvedTarget` | `resolved_targets` |
 | `HostDetailedResponse` | `context.HostDetailed` | `host_detailed` |
 | `AgentContextTenantResponse` | `tenants.AgentContextTenant` | `context_tenants` |
+| `AgentLoginGuideResponse` | `context.LoginGuide` | `login_guide` |
 | `TenantCredentials` | `tenants.TenantCredentials` | `tenant_credentials` |
 | `TenantSessionRequest` (sent) | `tenants.TenantSessionPayload` | `tenant_session` |
 | `ContextRequestSummary` | `context.ContextRequestSummary` | `context_requests_page` |

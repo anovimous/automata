@@ -23,7 +23,7 @@ Facts about the core below come from reading its code, not from memory. Anything
 **Goal.** An MCP server that lets an AI agent test the hosts of an Automata *agent context*: read the requests/responses/tenants/host that the context gives access to, add requests it observed, create/queue/watch/cancel automation jobs, read job results, and record findings.
 
 **In scope**
-- 39 MCP tools (section 8) over the core's REST API, one per `t` row of the operations table plus two aggregating tools (`get_context_briefing`, `wait_for_jobs`).
+- 40 MCP tools (section 8) over the core's REST API, one per `t` row of the operations table plus two aggregating tools (`get_context_briefing`, `wait_for_jobs`).
 - One MCP prompt carrying the testing workflow, and a few read-only MCP resources (section 10).
 - Soft guardrails that belong to the MCP layer: argument type validation and response-size caps (section 11); finding scoping is enforced by the core.
 - Packaging: stdio (local clients) and streamable HTTP (Docker), Dockerfile, a compose service in the core repo.
@@ -195,6 +195,7 @@ Tool modules only declare tools (`@mcp.tool`) and delegate to `services/` and `c
 | list_targets | `GET /api/agent-contexts/uuid/{uuid}/resolved-requests` | | 200 `ResolvedTarget[]` |
 | get_host | `GET /api/agent-contexts/uuid/{uuid}/host` | | 200 `HostDetailedResponse` |
 | list_tenants | `GET /api/agent-contexts/uuid/{uuid}/tenants` | | 200 `AgentContextTenantResponse[]` |
+| get_login_guide | `GET /api/agent-contexts/uuid/{uuid}/login-guide` | | 200 `AgentLoginGuideResponse` (404: the host has no guide) |
 | get_tenant_credentials | `GET /api/agent-contexts/uuid/{uuid}/tenants/{tenantId}/credentials` | | 200 `TenantCredentials` (404: not a tenant of the context, or no credentials) |
 | set_tenant_session | `PUT /api/agent-contexts/uuid/{uuid}/tenants/{tenantId}/session` | | 204 (404: not a tenant of the context; 400: no `populatedAt`, or all three lists empty) |
 | list_context_requests | `GET /api/agent-contexts/uuid/{uuid}/requests` | `equalitySetId`, `page`, `size` (≤ 100, no `sort`) | 200 page of `ContextRequestSummary` (every request item and every member of an equality set item, newest first); 404 when `equalitySetId` is not an item of the context |
@@ -291,6 +292,7 @@ Base config: `ConfigDict(extra="ignore", populate_by_name=True, alias_generator=
   - `autoApproval=true` means a job on it needs no human approval; `false` means a human must approve the draft.
 - `HostDetailedResponse{id, insertionDate, host, level, scope, outOfScope, hostRateLimit, shortRateLimit, longRateLimit, programId, description?, technologies?: list[str], notes?}` (a rate limit of 0 means no job can run on the host: the core refuses to create one, 422).
 - `AgentContextTenantResponse{tenantId, name, email, session?: TenantSession, requestIds: list[int]}`; `TenantSession{headers, cookies, queryParameters: list[{key, value}], lifeTimeInSeconds?, populatedAt?}` (flat; both times are instants, ISO timestamps, despite the first name) (`session` is null when the tenant has none; the credentials are never part of it).
+- `AgentLoginGuideResponse{loginUrl, loginInstructions, sessionCheckUrl}` (all required, no ids; answer of `GET .../login-guide`).
 - `TenantCredentials{password, totpSeed?}` (answer of `GET .../tenants/{tenantId}/credentials`).
 - `TenantSessionPayload{headers, cookies, queryParameters: list[{key, value}], lifeTimeInSeconds?, populatedAt}` (body of `PUT .../tenants/{tenantId}/session`; it replaces the whole session; `populatedAt` is required and at least one of the three lists must be non-empty, both checked by the core).
 
@@ -357,6 +359,8 @@ Base config: `ConfigDict(extra="ignore", populate_by_name=True, alias_generator=
 - Guidance: "These are the requests you can create jobs on. You can also read the other members of their equality sets (`list_context_requests`), but not create jobs on them."
 
 **`list_tenants(context_uuid)`** — row 91. Returns tenants with `session` and `requestIds`, never the credentials. Guidance: "A session is sensitive: use it only to understand which identity a request belongs to or to reproduce a finding; never include it in a finding's evidence verbatim — mask tokens." A tenant with an empty `requestIds` is an identity you may test with (e.g. access-control checks) but no in-context request belongs to it.
+
+**`get_login_guide(context_uuid)`** — row 131 (`tools/context.py`). READ_ONLY. Returns `{loginUrl, loginInstructions, sessionCheckUrl}` of the context's host: where and how to log the research accounts in, and the URL that tells whether a session expired (how to tell is for the agent to work out; the core checks nothing). 404 hint: the host of this context has no login guide. The plugin gives this tool to the login agent only.
 
 **`get_tenant_credentials(context_uuid, tenant_id)`** — row 124 (`tools/tenants.py`). READ_ONLY. Returns `{password, totpSeed?}` of a tenant of the context. Guidance: use them only to log the account in; secrets, never copied into a finding or a job description. 404 hint: not a tenant of this context, or no credentials set. The plugin gives this tool to the login agent only (the core cannot tell agents apart).
 
@@ -512,7 +516,7 @@ The core scopes the findings and enforces every rule (visible = the request of t
 - It is `CREATES` (a second identical call is refused by the core, so it is not idempotent), takes no `context_uuid`, and needs `name`, `content`, `small_description` and `payload_content_description`; `vulnerability_ids` is optional. Over the client's `create_wordlist` the text is sent as the multipart part `file` (file name = `name`, content type `text/plain`, UTF-8) and `name`, `smallDescription`, `payloadContentDescription` and `vulnIds` as the JSON part `metadata` (without a file name). `name` is always in the metadata; an empty `vulnerability_ids` list is sent as it is.
 - Nothing is checked and no size cap is added: an empty file, a NUL byte, more than 512 MB and a duplicate are the core's answers (400, 413, 409) and their messages are shown. The only hint added is for 409: "A wordlist with exactly this content already exists (its id is in the message): use it instead of creating another." The tool description tells the agent the content cannot be changed afterwards, to give the two descriptions (and their 500 and 2000 character limits), the core's refusals and the 4 MB limit of one call over HTTP (`AUTOMATA_HTTP_MAX_REQUEST_BYTES`).
 - Returns `{wordlistId, next_step}` (the id from `Location`; the wordlist is not read back).
-- With this tool all 37 tools of 17.A were implemented by then (39 since the tenant credentials and session tools); `tests/unit/test_tool_registry.py` asserts that the registered set equals the plan's (`IMPLEMENTED == ALL_TOOLS`).
+- With this tool all 37 tools of 17.A were implemented by then (40 since the tenant credentials, session and login guide tools); `tests/unit/test_tool_registry.py` asserts that the registered set equals the plan's (`IMPLEMENTED == ALL_TOOLS`).
 
 ---
 
@@ -700,7 +704,7 @@ Every phase = branches from `staging`, tests included, docs (`docs/core-contract
 | D3 | `wait_for_jobs` defaults | poll 5 s, default wait 45 s, max 55 s, `return_when="any"` |
 | D4 | `create_wordlist` guard | none in the MCP; the core validates the file (C2 done) |
 | D5 | Finding scoping | enforced by the core's scoped finding routes (C1 done) |
-| D6 | 39 tools vs. fewer | keep all 39; names are verbs and descriptions short |
+| D6 | 40 tools vs. fewer | keep all 40; names are verbs and descriptions short |
 | D7 | `list_targets` enrichment | on by default, capped at 50 |
 | D8 | Default transport | stdio; streamable HTTP in Docker |
 | D9 | Project tooling | `uv` + ruff + mypy + pytest |
@@ -728,6 +732,7 @@ Row numbers are those of the table in the core repo (`.claude/mcp-operations-acc
 | 90 | Host details of the context | `get_host` |
 | 91 | Tenants of the context | `list_tenants` |
 | 124 | Credentials of a tenant of the context | `get_tenant_credentials` |
+| 131 | Login guide of the context's host | `get_login_guide` |
 | 125 | Replace the session of a tenant of the context | `set_tenant_session` |
 | 92 | Request metadata | `get_request` |
 | 93 | Raw request | `get_request_raw` |
@@ -755,7 +760,7 @@ Row numbers are those of the table in the core repo (`.claude/mcp-operations-acc
 | 118 | List the readable requests of the context | `list_context_requests` |
 | — | (aggregate) | `get_context_briefing`, `wait_for_jobs` |
 
-37 rows + 2 aggregates = **39 tools**. The full tool-name set (assert it in a test): `get_context_briefing, get_context, get_host, list_targets, list_tenants, get_tenant_credentials, set_tenant_session, get_request, get_request_raw, get_request_body, get_response, get_response_raw, get_response_body, create_job, list_jobs, get_job, wait_for_jobs, get_job_result, queue_job, retry_job_preparation, set_job_ai_result, cancel_job, list_routines, get_routine, list_vulnerabilities, get_vulnerability, list_wordlists, get_wordlist, create_wordlist, create_finding, get_finding, list_findings, update_finding, export_body_property_names, add_request, list_request_jobs, get_request_job, get_request_job_result, list_context_requests`.
+38 rows + 2 aggregates = **40 tools**. The full tool-name set (assert it in a test): `get_context_briefing, get_context, get_host, list_targets, list_tenants, get_tenant_credentials, set_tenant_session, get_login_guide, get_request, get_request_raw, get_request_body, get_response, get_response_raw, get_response_body, create_job, list_jobs, get_job, wait_for_jobs, get_job_result, queue_job, retry_job_preparation, set_job_ai_result, cancel_job, list_routines, get_routine, list_vulnerabilities, get_vulnerability, list_wordlists, get_wordlist, create_wordlist, create_finding, get_finding, list_findings, update_finding, export_body_property_names, add_request, list_request_jobs, get_request_job, get_request_job_result, list_context_requests`.
 
 ### 17.B Sample payloads
 

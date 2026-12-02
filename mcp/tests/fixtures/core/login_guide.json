@@ -1,0 +1,5 @@
+{
+  "loginUrl": "https://api.example.com/login",
+  "loginInstructions": "POST email and password as a form, then follow the redirect.",
+  "sessionCheckUrl": "https://api.example.com/api/me"
+}

@@ -23,6 +23,7 @@ from automata_mcp.core.models.context import (
     AgentContextDetailed,
     ContextRequestSummary,
     HostDetailed,
+    LoginGuide,
     ResolvedTarget,
 )
 from automata_mcp.core.models.enums import FindingCreator, FindingStatus, HumanVerdict, JobState
@@ -260,6 +261,9 @@ class CoreClient:
 
     async def get_host(self, context_uuid: UUID) -> HostDetailed:
         return await self._get_model(f"{self._context(context_uuid)}/host", HostDetailed)
+
+    async def get_login_guide(self, context_uuid: UUID) -> LoginGuide:
+        return await self._get_model(f"{self._context(context_uuid)}/login-guide", LoginGuide)
 
     async def list_tenants(self, context_uuid: UUID) -> list[AgentContextTenant]:
         return await self._get_list(f"{self._context(context_uuid)}/tenants", AgentContextTenant)

@@ -120,6 +120,28 @@ async def test_a_session_without_any_list_is_refused_by_the_core(
     assert "at least one of headers, cookies and queryParameters" in text_of(result)
 
 
+async def test_the_login_guide_of_the_host_is_read_through_the_context(
+    real_agent: Agent, seed: Seed
+) -> None:
+    body = {
+        "loginUrl": f"https://{seed.host_name}/login",
+        "loginInstructions": "POST the form",
+        "sessionCheckUrl": f"https://{seed.host_name}/me",
+    }
+    async with httpx.AsyncClient(base_url=CORE_URL, timeout=30) as core:
+        before = await call(real_agent, seed, "get_login_guide")
+        put = await core.put(f"/api/hosts/{seed.host_id}/login-guide", json=body)
+        assert put.status_code == 204, put.text
+        try:
+            guide = await ok(real_agent, seed, "get_login_guide")
+        finally:
+            await core.delete(f"/api/hosts/{seed.host_id}/login-guide")
+
+    assert before.is_error
+    assert "has no login guide" in text_of(before)
+    assert guide == body
+
+
 async def test_an_unknown_context_is_refused_with_the_guidance(real_agent: Agent) -> None:
     result = await real_agent.call_tool("get_context", {"context_uuid": str(uuid.uuid4())})
 
