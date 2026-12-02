@@ -1,0 +1,9 @@
+{
+  "type": "APPROVE_ACTION",
+  "description": "Delete test invoice 4",
+  "risk": "Removes one invoice",
+  "method": "DELETE",
+  "path": "/api/v2/invoices/4@INT",
+  "hypothesisId": 5,
+  "actor": "HUNTER"
+}

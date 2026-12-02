@@ -20,6 +20,7 @@ from automata_mcp.tools import (
     requests,
     responses,
     tenants,
+    tickets,
     wordlists,
 )
 
@@ -38,3 +39,4 @@ def register_all(mcp: MCPServer[AppState]) -> None:
     reference.register(mcp)
     wordlists.register(mcp)
     tenants.register(mcp)
+    tickets.register(mcp)

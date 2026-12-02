@@ -63,6 +63,7 @@ from automata_mcp.core.models.tenants import (
     TenantCredentials,
     TenantSessionPayload,
 )
+from automata_mcp.core.models.tickets import Ticket, TicketCreation, TicketWithdrawal
 from automata_mcp.core.paging import Page
 
 BASE = "http://core.test:8080"
@@ -571,6 +572,68 @@ async def test_update_finding_conflict_is_reported(
 
     with pytest.raises(CoreConflict):
         await client.update_finding(CTX, 5, FindingPatch(severity=1.0))
+
+
+# ---------------------------------------------------------------------------- tickets
+
+
+async def test_create_ticket_posts_the_body_and_returns_the_id(
+    client: CoreClient, core: respx.MockRouter, load_fixture: Callable[[str], Any]
+) -> None:
+    fixture = load_fixture("ticket_creation")
+    route = core.post(f"{CP}/tickets").respond(201, headers={"Location": f"{CP}/tickets/8"})
+
+    ticket_id = await client.create_ticket(CTX, TicketCreation.model_validate(fixture))
+
+    assert ticket_id == 8
+    assert json.loads(route.calls.last.request.content) == fixture
+
+
+async def test_list_tickets_sends_the_comma_lists_and_clamps_the_page(
+    client: CoreClient, core: respx.MockRouter, load_fixture: Callable[[str], Any]
+) -> None:
+    route = core.get(f"{CP}/tickets").respond(200, json=load_fixture("ticket_page"))
+
+    page = await client.list_tickets(
+        CTX,
+        statuses=["WAITING", "ANSWERED"],
+        type="APPROVE_ACTION",  # type: ignore[arg-type]
+        hypothesis_id=5,
+        answers=["APPROVED"],
+        size=500,
+    )
+
+    assert query_of(route) == {
+        "status": "WAITING,ANSWERED",
+        "type": "APPROVE_ACTION",
+        "hypothesisId": "5",
+        "answer": "APPROVED",
+        "page": "0",
+        "size": "100",
+    }
+    assert isinstance(page.content[0], Ticket)
+
+
+async def test_get_and_withdraw_ticket_use_the_ticket_routes(
+    client: CoreClient, core: respx.MockRouter, load_fixture: Callable[[str], Any]
+) -> None:
+    core.get(f"{CP}/tickets/8").respond(200, json=load_fixture("ticket_detailed"))
+    withdraw = core.post(f"{CP}/tickets/8/withdraw").respond(204)
+
+    ticket = await client.get_ticket(CTX, 8)
+    await client.withdraw_ticket(CTX, 8, TicketWithdrawal(actor="HUNTER"))
+
+    assert ticket.answer == "APPROVED_WITH_LIMITS"
+    assert json.loads(withdraw.calls.last.request.content) == {"actor": "HUNTER"}
+
+
+async def test_withdrawing_a_ticket_that_is_not_waiting_is_a_conflict(
+    client: CoreClient, core: respx.MockRouter
+) -> None:
+    core.post(f"{CP}/tickets/8/withdraw").respond(409, text="The ticket cannot be withdrawn")
+
+    with pytest.raises(CoreConflict):
+        await client.withdraw_ticket(CTX, 8, TicketWithdrawal(actor="HUNTER"))
 
 
 # ---------------------------------------------------------------------------- intel

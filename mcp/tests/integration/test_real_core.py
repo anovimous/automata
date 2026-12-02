@@ -217,6 +217,39 @@ async def test_intel_is_recorded_listed_and_kept_apart_from_other_contexts(
     assert refused.is_error
 
 
+async def test_a_ticket_is_raised_read_and_withdrawn(real_agent: Agent, seed: Seed) -> None:
+    created = await ok(
+        real_agent,
+        seed,
+        "create_ticket",
+        type="APPROVE_ACTION",
+        description="Delete a test order to check ownership",
+        method="DELETE",
+        path="/api/orders/4@INT",
+        risk="Removes one test order",
+        actor="HUNTER",
+    )
+    ticket_id = created["ticketId"]
+    waiting = await ok(real_agent, seed, "list_tickets", status=["WAITING"])
+    detail = await ok(real_agent, seed, "get_ticket", ticket_id=ticket_id)
+    refused = await call(
+        real_agent, seed, "create_ticket", type="INFRA", description="d", path="/x", actor="HUNTER"
+    )
+    withdrawn = await ok(real_agent, seed, "withdraw_ticket", ticket_id=ticket_id, actor="HUNTER")
+    again = await call(real_agent, seed, "withdraw_ticket", ticket_id=ticket_id, actor="HUNTER")
+
+    assert ticket_id in [t["id"] for t in waiting["tickets"]]
+    assert detail["status"] == "WAITING"
+    assert detail["method"] == "DELETE"
+    assert detail["path"] == "/api/orders/4@INT"
+    assert detail["raisedBy"] == "HUNTER"
+    assert "contextId" not in detail
+    assert refused.is_error
+    assert withdrawn["withdrawn"] is True
+    assert again.is_error
+    assert "still WAITING" in text_of(again)
+
+
 async def test_an_unknown_context_is_refused_with_the_guidance(real_agent: Agent) -> None:
     result = await real_agent.call_tool("get_context", {"context_uuid": str(uuid.uuid4())})
 
