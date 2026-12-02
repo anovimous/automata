@@ -103,7 +103,7 @@ class RequestBodyValidationTest {
 
 	static Stream<Arguments> rejectedBodies() {
 		return Stream.of(
-				r("a vulnerability without a name", "/api/vulnerabilities", "{}", "name must not be blank"),
+				r("a vulnerability without a name", "/api/vulnerabilities", "{}", "name must not be blank", "key must not be blank"),
 				r("a vulnerability with a blank name", "/api/vulnerabilities", "{\"name\":\"   \"}", "name must not be blank"),
 				r("a program without a name", "/api/programs", "{}", "name must not be blank"),
 				r("a program with a negative rate limit", "/api/programs", "{\"name\":\"x\",\"programRateLimit\":-1}", "programRateLimit must be greater than or equal to 0"),

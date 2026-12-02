@@ -240,16 +240,20 @@ export interface TenantSessionRequest {
 // -----------------------------------------------------------------------------
 export interface VulnerabilityDetailed {
   id: number;
+  key: string;
   name: string;
   parentId?: number | null;
 }
 
 export interface VulnerabilitySummary {
   id: number;
+  key: string;
   name: string;
 }
 
+// The key is set at creation only: lower-case letters and hyphens, at most 50 characters
 export interface VulnerabilityCreationRequest {
+  key: string;
   name: string;
   parentId?: number;
 }

@@ -220,7 +220,19 @@ async def test_get_vulnerability_gives_the_parent(
 
     data = (await agent.call_tool("get_vulnerability", {"vulnerability_id": 3})).structured_content
 
-    assert data == {"id": 12, "name": "BOLA", "parentId": 11}
+    assert data == {"id": 12, "key": "idor-bola", "name": "BOLA", "parentId": 11}
+
+
+async def test_the_vulnerability_list_shows_the_key_of_each_class(
+    agent: Agent, core_api: respx.MockRouter, load_fixture: Callable[[str], Any]
+) -> None:
+    core_api.get("/api/vulnerabilities").respond(
+        200, json=load_fixture("vulnerability_summary_page")
+    )
+
+    data = (await agent.call_tool("list_vulnerabilities", {})).structured_content or {}
+
+    assert [v["key"] for v in data["vulnerabilities"]] == ["idor-bola", "sql-injection"]
 
 
 # ---------------------------------------------------------------------------- errors

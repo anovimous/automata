@@ -56,6 +56,11 @@ class Seed:
     other_request_id: int
 
 
+def letters(hex_text: str) -> str:
+    """Hex digits as letters (a to p): a vulnerability key has no digits."""
+    return "".join(chr(ord("a") + int(char, 16)) for char in hex_text)
+
+
 def created_id(response: httpx.Response) -> int:
     assert response.status_code in (200, 201), (
         f"{response.request.url}: {response.status_code} {response.text}"
@@ -103,11 +108,22 @@ def seed() -> Iterator[Seed]:
         # A child with a parent, like the real hierarchy; a vulnerability without a parent is
         # covered by test_a_root_vulnerability_can_be_read.
         parent = created_id(
-            core.post("/api/vulnerabilities", json={"name": f"IT-parent-{uuid.uuid4().hex[:8]}"})
+            core.post(
+                "/api/vulnerabilities",
+                json={
+                    "name": f"IT-parent-{uuid.uuid4().hex[:8]}",
+                    "key": f"it-parent-{letters(uuid.uuid4().hex[:8])}",
+                },
+            )
         )
         vulnerability = created_id(
             core.post(
-                "/api/vulnerabilities", json={"name": f"IT BOLA {suffix}", "parentId": parent}
+                "/api/vulnerabilities",
+                json={
+                    "name": f"IT BOLA {suffix}",
+                    "key": f"it-bola-{letters(suffix)}",
+                    "parentId": parent,
+                },
             )
         )
         routine = created_id(

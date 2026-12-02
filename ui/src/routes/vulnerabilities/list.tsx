@@ -102,6 +102,11 @@ export function VulnerabilitiesListRoute() {
               ),
             },
             {
+              key: "key",
+              header: "Key",
+              cell: (r) => <span className="text-xs font-mono text-muted-foreground">{r.key}</span>,
+            },
+            {
               key: "id",
               header: "ID",
               width: "w-20",
@@ -166,6 +171,7 @@ export function VulnerabilitiesListRoute() {
 
 function CreateVulnDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const [name, setName] = React.useState("");
+  const [vulnKey, setVulnKey] = React.useState("");
   const [parentId, setParentId] = React.useState<string>("");
   const createMut = useCreateVulnerability();
   const vulns = useVulnerabilities({ pageable: { page: 0, size: 200 } });
@@ -174,15 +180,17 @@ function CreateVulnDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
   React.useEffect(() => {
     if (open) {
       setName("");
+      setVulnKey("");
       setParentId("");
     }
   }, [open]);
 
   async function submit() {
-    if (!name.trim()) return;
+    if (!name.trim() || !vulnKey.trim()) return;
     try {
       await createMut.mutateAsync({
         name: name.trim(),
+        key: vulnKey.trim(),
         parentId: parentId ? Number(parentId) : undefined,
       });
       toast({ title: "Created", variant: "success" });
@@ -210,6 +218,19 @@ function CreateVulnDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
             />
           </div>
           <div className="space-y-1.5">
+            <Label>Key</Label>
+            <Input
+              value={vulnKey}
+              onChange={(e) => setVulnKey(e.target.value)}
+              placeholder="sql-injection"
+              className="font-mono"
+              maxLength={50}
+            />
+            <div className="text-[11px] text-muted-foreground">
+              Lower-case letters and hyphens, at most 50. It cannot be changed later.
+            </div>
+          </div>
+          <div className="space-y-1.5">
             <Label>Parent (optional)</Label>
             <Select value={parentId} onValueChange={setParentId}>
               <SelectTrigger>
@@ -229,7 +250,7 @@ function CreateVulnDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={submit} disabled={!name.trim() || createMut.isPending}>
+          <Button onClick={submit} disabled={!name.trim() || !vulnKey.trim() || createMut.isPending}>
             Create
           </Button>
         </DialogFooter>
