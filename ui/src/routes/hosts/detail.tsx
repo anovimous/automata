@@ -28,6 +28,7 @@ import { ErrorState } from "@/components/common/states";
 import { AddRawRequestDialog } from "@/components/request/add-raw-request-dialog";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { EditHostDialog } from "@/components/host/edit-host-dialog";
+import { LoginGuideCard } from "@/components/host/login-guide-card";
 import { useToast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/fetcher";
 import { cn } from "@/lib/cn";
@@ -249,6 +250,8 @@ export function HostDetailRoute() {
           }
         />
       </div>
+
+      <LoginGuideCard hostId={hostId} />
 
       <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Link to="/agent-contexts" search={{ hostId }} className="block">
