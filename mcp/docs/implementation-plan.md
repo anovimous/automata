@@ -23,7 +23,7 @@ Facts about the core below come from reading its code, not from memory. Anything
 **Goal.** An MCP server that lets an AI agent test the hosts of an Automata *agent context*: read the requests/responses/tenants/host that the context gives access to, add requests it observed, create/queue/watch/cancel automation jobs, read job results, and record findings.
 
 **In scope**
-- 40 MCP tools (section 8) over the core's REST API, one per `t` row of the operations table plus two aggregating tools (`get_context_briefing`, `wait_for_jobs`).
+- 50 MCP tools (section 8) over the core's REST API, one per `t` row of the operations table plus two aggregating tools (`get_context_briefing`, `wait_for_jobs`).
 - One MCP prompt carrying the testing workflow, and a few read-only MCP resources (section 10).
 - Soft guardrails that belong to the MCP layer: argument type validation and response-size caps (section 11); finding scoping is enforced by the core.
 - Packaging: stdio (local clients) and streamable HTTP (Docker), Dockerfile, a compose service in the core repo.
@@ -225,6 +225,12 @@ Tool modules only declare tools (`@mcp.tool`) and delegate to `services/` and `c
 | create_wordlist | `POST /api/wordlists` | multipart: part `file` (the text, any file name) and optional JSON part `metadata` `WordlistCreationRequest` | 201, `Location: /api/wordlists/{id}`; 409 when the same file is already a wordlist; 413 over 512 MB; 400 for an empty file, a file with a NUL byte, or too long name/smallDescription/payloadContentDescription |
 | create_finding | `POST /api/agent-contexts/uuid/{uuid}/findings` | body `AiFindingCreationRequest` | 201, `Location: /api/agent-contexts/uuid/{uuid}/findings/{id}`, empty body; 404 when the request is not readable in the context or `jobId` is not an AI job of the context that targeted it; 400 invalid fields |
 | get_finding | `GET /api/agent-contexts/uuid/{uuid}/findings/{id}` | | 200 `AgentFindingDetailedResponse`; 404 when its request is not readable in the context |
+| create_hypothesis | `POST /api/agent-contexts/uuid/{uuid}/hypotheses` | body `AgentHypothesisCreationRequest` | 201, `Location` (id); 404 request not readable in the context / unknown parent or class; 400 |
+| list_hypotheses | `GET /api/agent-contexts/uuid/{uuid}/hypotheses` | `status` (comma list), `complexity`, `vulnerabilityId`, `parent`, `locked`, `page`, `size` (≤ 100) | 200 page of `HypothesisSummaryResponse`, newest first |
+| get_hypothesis | `GET /api/agent-contexts/uuid/{uuid}/hypotheses/{id}` | | 200 `HypothesisDetailedResponse`; 404 for another context's |
+| list_hypothesis_events | `GET /api/agent-contexts/uuid/{uuid}/hypotheses/{id}/events` | `page`, `size` | 200 page of `HypothesisEventResponse`, newest first |
+| update_hypothesis | `PATCH /api/agent-contexts/uuid/{uuid}/hypotheses/{id}` | body `AgentHypothesisPatchRequest` | 204; 404; 409 locked |
+| (move tools) | `POST /api/agent-contexts/uuid/{uuid}/hypotheses/{id}/status` | body `AgentHypothesisStatusRequest` | 204; 404; 409 move not allowed or locked; 400 |
 | list_findings | `GET /api/agent-contexts/uuid/{uuid}/findings` | `requestId`, `jobId`, `status`, `humanVerdict`, `createdBy`, `page`, `size` (≤ 100) | 200 page of `AgentFindingSummaryResponse` (the findings of every readable request, newest first) |
 | update_finding | `PATCH /api/agent-contexts/uuid/{uuid}/findings/{id}` | body `FindingPatchRequest` | 204; 404 when not visible; 409 when the finding was not created by this context's agent or a human reviewed it |
 | export_body_property_names | `GET /api/export/body-properties` | `hostId` (exactly one of `hostId`/`programId` is required; always use `hostId`) | 200 `text/plain`, one name per line, `Content-Disposition: attachment` |
@@ -292,6 +298,8 @@ Base config: `ConfigDict(extra="ignore", populate_by_name=True, alias_generator=
   - `autoApproval=true` means a job on it needs no human approval; `false` means a human must approve the draft.
 - `HostDetailedResponse{id, insertionDate, host, level, scope, outOfScope, hostRateLimit, shortRateLimit, longRateLimit, programId, description?, technologies?: list[str], notes?}` (a rate limit of 0 means no job can run on the host: the core refuses to create one, 422).
 - `AgentContextTenantResponse{tenantId, name, email, session?: TenantSession, requestIds: list[int]}`; `TenantSession{headers, cookies, queryParameters: list[{key, value}], lifeTimeInSeconds?, populatedAt?}` (flat; both times are instants, ISO timestamps, despite the first name) (`session` is null when the tenant has none; the credentials are never part of it).
+- `HypothesisSummaryResponse{id, thesis, status, parkReason?, complexity, locked, requestIds, vulnerabilityIds, parentId?, nextStep?, impact?, likelihood?, novelty?, cost?, toolCallBudget, toolCallsUsed, creationDate, updatedAt}`; `HypothesisDetailedResponse` adds `childIds, observation?, conclusion?, reason?, creatorType, creatorLabel?` (an agent never gets a `contextId`); `HypothesisEventResponse{id, createdAt, actorType, actorLabel?, kind, fromValue?, toValue?, parkReason?, reason?}`.
+- `AgentHypothesisCreationRequest{thesis, requestIds, vulnerabilityIds, parentId?, nextStep?, impact?, likelihood?, novelty?, cost?, toolCallBudget?, actor}`; `AgentHypothesisPatchRequest{nextStep?, impact?, likelihood?, novelty?, cost?, toolCallBudget?, toolCallsUsed?, observation?, actor}` (the MCP only sets, it never sends the `set...Null` flags); `AgentHypothesisStatusRequest{status, parkReason?, conclusion?, reason?, actor}`. `actor` is one of `HUNTER, STRATEGIST, CLASS_AGENT, JS_ANALYST, TRAFFIC_EXTENDER, REQUEST_COMPONENTS_EXTENDER, LOGIN_AGENT`, required on every write.
 - `AgentLoginGuideResponse{loginUrl, loginInstructions, sessionCheckUrl}` (all required, no ids; answer of `GET .../login-guide`).
 - `TenantCredentials{password, totpSeed?}` (answer of `GET .../tenants/{tenantId}/credentials`).
 - `TenantSessionPayload{headers, cookies, queryParameters: list[{key, value}], lifeTimeInSeconds?, populatedAt}` (body of `PUT .../tenants/{tenantId}/session`; it replaces the whole session; `populatedAt` is required and at least one of the three lists must be non-empty, both checked by the core).
@@ -494,6 +502,16 @@ The core scopes the findings and enforces every rule (visible = the request of t
 - **`get_finding`** returns the model as is (`humanVerdict`, `humanComment`, `reviewedAt`, `origin`); **`list_findings`** returns `page_output(page, "findings")`.
 - **Briefing:** `recentFindings` is `{total, items}` with the five newest findings of the readable requests (`list_findings` page 0, size 5); it is an optional slot like `recentJobs` (`{error}` when it cannot be read) and adds a note when some of those have a human verdict ("N of the M latest findings have a human verdict (a true positive, b false positive): read them with get_finding before recording a similar one.").
 
+### 8.6b Hypothesis tools (`tools/hypotheses.py`, `services/hypotheses.py`)
+
+A hypothesis is one idea to test on some requests for some vulnerability classes. The core owns every rule: the transition table (OPEN to IN_TEST by a claim, IN_TEST to OPEN by a release, IN_TEST to CONCLUDED, OPEN or IN_TEST to PARKED, OPEN, IN_TEST or PARKED to KILLED; the human also concludes an OPEN one, abandons and reopens), the lock (only a person), the ranges (scores 0 to 1, budget at least 1) and the lengths. The thesis, the requests, the classes and the parent never change; the complexity is derived (SIMPLE one request and one class, COMPLEX several requests, EXTREME several classes). A hypothesis of another context answers 404. The `reason` is required for every move except claim and release (the core refuses otherwise). The history shows who did what; a park keeps its structured `parkReason`. Every write tool has a required `actor` argument, an enum of the labels; the plugin's tool lists decide which agent gets which tool.
+
+- **`create_hypothesis`** — row 132, `CREATES`. Returns `{hypothesisId, next_step}`.
+- **`list_hypotheses`** — row 133, `READ_ONLY`; `status` is a list of statuses, paged with `page_output(…, "hypotheses")`.
+- **`get_hypothesis`** — row 134; **`list_hypothesis_events`** — row 135 (`page_output(…, "events")`).
+- **`update_hypothesis`** — row 136, `IDEMPOTENT_WRITE`; needs at least one field; a locked hypothesis answers 409 except an update of `tool_calls_used` alone; returns the hypothesis after the change.
+- **`claim_hypothesis`, `release_hypothesis`, `conclude_hypothesis`, `park_hypothesis`, `kill_hypothesis`** — row 137, `IDEMPOTENT_WRITE`: each calls the one status route with a fixed `status` (IN_TEST, OPEN, CONCLUDED, PARKED, KILLED) and returns the hypothesis after the move. `park_hypothesis` needs `park_reason`. Error hints: 404 not a hypothesis of this context; 409 the move is not allowed from the current status or the hypothesis is locked.
+
 ### 8.7 Ingestion and export (`tools/ingestion.py`, `tools/export.py`)
 
 **`add_request(host, raw_request=None, raw_request_base64=None, raw_response=None, raw_response_base64=None, tenant_id=None, context_uuid=None)`** — row 114.
@@ -516,7 +534,7 @@ The core scopes the findings and enforces every rule (visible = the request of t
 - It is `CREATES` (a second identical call is refused by the core, so it is not idempotent), takes no `context_uuid`, and needs `name`, `content`, `small_description` and `payload_content_description`; `vulnerability_ids` is optional. Over the client's `create_wordlist` the text is sent as the multipart part `file` (file name = `name`, content type `text/plain`, UTF-8) and `name`, `smallDescription`, `payloadContentDescription` and `vulnIds` as the JSON part `metadata` (without a file name). `name` is always in the metadata; an empty `vulnerability_ids` list is sent as it is.
 - Nothing is checked and no size cap is added: an empty file, a NUL byte, more than 512 MB and a duplicate are the core's answers (400, 413, 409) and their messages are shown. The only hint added is for 409: "A wordlist with exactly this content already exists (its id is in the message): use it instead of creating another." The tool description tells the agent the content cannot be changed afterwards, to give the two descriptions (and their 500 and 2000 character limits), the core's refusals and the 4 MB limit of one call over HTTP (`AUTOMATA_HTTP_MAX_REQUEST_BYTES`).
 - Returns `{wordlistId, next_step}` (the id from `Location`; the wordlist is not read back).
-- With this tool all 37 tools of 17.A were implemented by then (40 since the tenant credentials, session and login guide tools); `tests/unit/test_tool_registry.py` asserts that the registered set equals the plan's (`IMPLEMENTED == ALL_TOOLS`).
+- With this tool all 37 tools of 17.A were implemented by then (50 since the tenant, login guide and hypothesis tools); `tests/unit/test_tool_registry.py` asserts that the registered set equals the plan's (`IMPLEMENTED == ALL_TOOLS`).
 
 ---
 
@@ -704,7 +722,7 @@ Every phase = branches from `staging`, tests included, docs (`docs/core-contract
 | D3 | `wait_for_jobs` defaults | poll 5 s, default wait 45 s, max 55 s, `return_when="any"` |
 | D4 | `create_wordlist` guard | none in the MCP; the core validates the file (C2 done) |
 | D5 | Finding scoping | enforced by the core's scoped finding routes (C1 done) |
-| D6 | 40 tools vs. fewer | keep all 40; names are verbs and descriptions short |
+| D6 | 50 tools vs. fewer | keep all 50; names are verbs and descriptions short |
 | D7 | `list_targets` enrichment | on by default, capped at 50 |
 | D8 | Default transport | stdio; streamable HTTP in Docker |
 | D9 | Project tooling | `uv` + ruff + mypy + pytest |
@@ -733,6 +751,12 @@ Row numbers are those of the table in the core repo (`.claude/mcp-operations-acc
 | 91 | Tenants of the context | `list_tenants` |
 | 124 | Credentials of a tenant of the context | `get_tenant_credentials` |
 | 131 | Login guide of the context's host | `get_login_guide` |
+| 132 | Create a hypothesis | `create_hypothesis` |
+| 133 | List the hypotheses of the context | `list_hypotheses` |
+| 134 | Get a hypothesis | `get_hypothesis` |
+| 135 | History of a hypothesis | `list_hypothesis_events` |
+| 136 | Change a hypothesis | `update_hypothesis` |
+| 137 | Move a hypothesis | `claim_hypothesis`, `release_hypothesis`, `conclude_hypothesis`, `park_hypothesis`, `kill_hypothesis` |
 | 125 | Replace the session of a tenant of the context | `set_tenant_session` |
 | 92 | Request metadata | `get_request` |
 | 93 | Raw request | `get_request_raw` |
@@ -760,7 +784,7 @@ Row numbers are those of the table in the core repo (`.claude/mcp-operations-acc
 | 118 | List the readable requests of the context | `list_context_requests` |
 | — | (aggregate) | `get_context_briefing`, `wait_for_jobs` |
 
-38 rows + 2 aggregates = **40 tools**. The full tool-name set (assert it in a test): `get_context_briefing, get_context, get_host, list_targets, list_tenants, get_tenant_credentials, set_tenant_session, get_login_guide, get_request, get_request_raw, get_request_body, get_response, get_response_raw, get_response_body, create_job, list_jobs, get_job, wait_for_jobs, get_job_result, queue_job, retry_job_preparation, set_job_ai_result, cancel_job, list_routines, get_routine, list_vulnerabilities, get_vulnerability, list_wordlists, get_wordlist, create_wordlist, create_finding, get_finding, list_findings, update_finding, export_body_property_names, add_request, list_request_jobs, get_request_job, get_request_job_result, list_context_requests`.
+43 rows + 2 aggregates (one status row gives five tools) = **50 tools**. The full tool-name set (assert it in a test): `get_context_briefing, get_context, get_host, list_targets, list_tenants, get_tenant_credentials, set_tenant_session, get_login_guide, create_hypothesis, list_hypotheses, get_hypothesis, list_hypothesis_events, update_hypothesis, claim_hypothesis, release_hypothesis, conclude_hypothesis, park_hypothesis, kill_hypothesis, get_request, get_request_raw, get_request_body, get_response, get_response_raw, get_response_body, create_job, list_jobs, get_job, wait_for_jobs, get_job_result, queue_job, retry_job_preparation, set_job_ai_result, cancel_job, list_routines, get_routine, list_vulnerabilities, get_vulnerability, list_wordlists, get_wordlist, create_wordlist, create_finding, get_finding, list_findings, update_finding, export_body_property_names, add_request, list_request_jobs, get_request_job, get_request_job_result, list_context_requests`.
 
 ### 17.B Sample payloads
 

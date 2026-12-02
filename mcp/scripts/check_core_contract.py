@@ -28,8 +28,20 @@ from uuid import UUID
 import httpx
 
 from automata_mcp.core.client import CoreClient
-from automata_mcp.core.models.enums import FindingCreator, FindingStatus, HumanVerdict, JobState
+from automata_mcp.core.models.enums import (
+    Complexity,
+    FindingCreator,
+    FindingStatus,
+    HumanVerdict,
+    HypothesisStatus,
+    JobState,
+)
 from automata_mcp.core.models.findings import AiFindingCreation, FindingPatch
+from automata_mcp.core.models.hypotheses import (
+    HypothesisCreation,
+    HypothesisPatch,
+    HypothesisStatusChange,
+)
 from automata_mcp.core.models.jobs import AiJobCreation
 from automata_mcp.core.models.reference import WordlistCreation
 from automata_mcp.core.models.requests import AiRequestAddition
@@ -60,6 +72,26 @@ SAMPLE_CALLS: dict[str, Invoke] = {
     "list_resolved_targets": lambda c: c.list_resolved_targets(CONTEXT),
     "get_host": lambda c: c.get_host(CONTEXT),
     "get_login_guide": lambda c: c.get_login_guide(CONTEXT),
+    "create_hypothesis": lambda c: c.create_hypothesis(
+        CONTEXT,
+        HypothesisCreation(thesis="t", request_ids=[ID], vulnerability_ids=[ID], actor="HUNTER"),
+    ),
+    "list_hypotheses": lambda c: c.list_hypotheses(
+        CONTEXT,
+        statuses=[HypothesisStatus.OPEN],
+        complexity=Complexity.SIMPLE,
+        vulnerability_id=ID,
+        parent_id=ID,
+        locked=False,
+    ),
+    "get_hypothesis": lambda c: c.get_hypothesis(CONTEXT, ID),
+    "list_hypothesis_events": lambda c: c.list_hypothesis_events(CONTEXT, ID),
+    "patch_hypothesis": lambda c: c.patch_hypothesis(
+        CONTEXT, ID, HypothesisPatch(observation="o", actor="HUNTER")
+    ),
+    "change_hypothesis_status": lambda c: c.change_hypothesis_status(
+        CONTEXT, ID, HypothesisStatusChange(status=HypothesisStatus.IN_TEST, actor="HUNTER")
+    ),
     "list_tenants": lambda c: c.list_tenants(CONTEXT),
     "get_tenant_credentials": lambda c: c.get_tenant_credentials(CONTEXT, ID),
     "set_tenant_session": lambda c: c.set_tenant_session(

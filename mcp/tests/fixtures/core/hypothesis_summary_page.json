@@ -1,0 +1,50 @@
+{
+  "content": [
+    {
+      "id": 5,
+      "thesis": "The invoice id is not checked against the caller",
+      "status": "OPEN",
+      "complexity": "SIMPLE",
+      "locked": false,
+      "requestIds": [
+        7
+      ],
+      "vulnerabilityIds": [
+        12
+      ],
+      "nextStep": "Fetch invoice 4 as tenant B",
+      "impact": 0.8,
+      "toolCallBudget": 200,
+      "toolCallsUsed": 0,
+      "creationDate": "2026-12-01T09:00:00Z",
+      "updatedAt": "2026-12-01T09:00:00Z"
+    },
+    {
+      "id": 6,
+      "thesis": "The invoice id is not checked against the caller",
+      "status": "PARKED",
+      "complexity": "COMPLEX",
+      "locked": false,
+      "requestIds": [
+        7,
+        21
+      ],
+      "vulnerabilityIds": [
+        12
+      ],
+      "nextStep": "Fetch invoice 4 as tenant B",
+      "impact": 0.8,
+      "toolCallBudget": 200,
+      "toolCallsUsed": 0,
+      "creationDate": "2026-12-01T09:00:00Z",
+      "updatedAt": "2026-12-01T09:00:00Z",
+      "parkReason": "WAITING_TICKET",
+      "parentId": 5
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 2,
+  "totalPages": 1,
+  "last": true
+}

@@ -26,6 +26,14 @@ from automata_mcp.core.models.findings import (
     AiFindingCreation,
     FindingPatch,
 )
+from automata_mcp.core.models.hypotheses import (
+    HypothesisCreation,
+    HypothesisDetailed,
+    HypothesisEvent,
+    HypothesisPatch,
+    HypothesisStatusChange,
+    HypothesisSummary,
+)
 from automata_mcp.core.models.jobs import (
     AiJobCreation,
     AiResult,
@@ -73,6 +81,7 @@ SINGLE = [
     ("vulnerability_detailed", VulnerabilityDetailed),
     ("wordlist_detailed", WordlistDetailed),
     ("finding_detailed", AgentFindingDetailed),
+    ("hypothesis_detailed", HypothesisDetailed),
     ("login_guide", LoginGuide),
 ]
 LISTS = [
@@ -87,6 +96,8 @@ PAGES = [
     ("vulnerability_summary_page", VulnerabilitySummary),
     ("wordlist_summary_page", WordlistSummary),
     ("finding_summary_page", AgentFindingSummary),
+    ("hypothesis_summary_page", HypothesisSummary),
+    ("hypothesis_events_page", HypothesisEvent),
 ]
 REQUEST_BODIES = [
     ("ai_job_creation", AiJobCreation),
@@ -95,6 +106,8 @@ REQUEST_BODIES = [
     ("finding_patch", FindingPatch),
     ("ai_request_addition", AiRequestAddition),
     ("wordlist_creation", WordlistCreation),
+    ("hypothesis_creation", HypothesisCreation),
+    ("hypothesis_status", HypothesisStatusChange),
 ]
 
 
@@ -399,3 +412,29 @@ def test_a_context_has_an_optional_ticket_expiry_time(load_fixture: Callable[[st
     without = AgentContextDetailed.model_validate(data | {"ticketExpiryTime": None})
     assert without.ticket_expiry_time is None
     assert "ticketExpiryTime" not in without.to_output()
+
+
+def test_a_hypothesis_patch_sends_only_the_given_fields_and_the_actor() -> None:
+    patch = HypothesisPatch(observation="seen", tool_calls_used=3, actor="HUNTER")
+
+    assert patch.to_payload() == {"observation": "seen", "toolCallsUsed": 3, "actor": "HUNTER"}
+
+
+def test_a_hypothesis_detail_keeps_the_parts_of_the_summary_and_drops_nulls() -> None:
+    data = HypothesisDetailed.model_validate(
+        {
+            "id": 1,
+            "thesis": "t",
+            "status": "PARKED",
+            "parkReason": "WAITING_TICKET",
+            "complexity": "EXTREME",
+            "toolCallBudget": 200,
+            "toolCallsUsed": 0,
+            "childIds": [2],
+            "conclusion": None,
+        }
+    ).to_output()
+
+    assert data["parkReason"] == "WAITING_TICKET"
+    assert data["childIds"] == [2]
+    assert "conclusion" not in data

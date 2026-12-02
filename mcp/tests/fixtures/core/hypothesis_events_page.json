@@ -1,0 +1,26 @@
+{
+  "content": [
+    {
+      "id": 2,
+      "createdAt": "2026-12-01T09:05:00Z",
+      "actorType": "AGENT",
+      "actorLabel": "HUNTER",
+      "kind": "STATUS_CHANGED",
+      "fromValue": "OPEN",
+      "toValue": "IN_TEST"
+    },
+    {
+      "id": 1,
+      "createdAt": "2026-12-01T09:00:00Z",
+      "actorType": "AGENT",
+      "actorLabel": "HUNTER",
+      "kind": "CREATED",
+      "toValue": "OPEN"
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 2,
+  "totalPages": 1,
+  "last": true
+}

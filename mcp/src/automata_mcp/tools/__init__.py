@@ -12,6 +12,7 @@ from automata_mcp.tools import (
     context,
     export,
     findings,
+    hypotheses,
     ingestion,
     jobs,
     reference,
@@ -29,6 +30,7 @@ def register_all(mcp: MCPServer[AppState]) -> None:
     responses.register(mcp)
     jobs.register(mcp)
     findings.register(mcp)
+    hypotheses.register(mcp)
     ingestion.register(mcp)
     export.register(mcp)
     reference.register(mcp)

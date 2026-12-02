@@ -28,15 +28,25 @@ from automata_mcp.core.models.context import (
     ResolvedTarget,
 )
 from automata_mcp.core.models.enums import (
+    Complexity,
     FindingCreator,
     FindingStatus,
     HumanVerdict,
+    HypothesisStatus,
     JobState,
 )
 from automata_mcp.core.models.findings import (
     AgentFindingDetailed,
     AiFindingCreation,
     FindingPatch,
+)
+from automata_mcp.core.models.hypotheses import (
+    HypothesisCreation,
+    HypothesisDetailed,
+    HypothesisEvent,
+    HypothesisPatch,
+    HypothesisStatusChange,
+    HypothesisSummary,
 )
 from automata_mcp.core.models.jobs import AiJobCreation, HttpJob, RequestJob
 from automata_mcp.core.models.reference import (
@@ -142,6 +152,15 @@ GET_JSON_CASES: list[tuple[str, tuple[Any, ...], dict[str, Any], str, dict[str, 
     ("get_wordlist", (3,), {}, "/api/wordlists/3", {}, "wordlist_detailed", WordlistDetailed),
     ("get_finding", (CTX, 5), {}, f"{CP}/findings/5", {}, "finding_detailed", AgentFindingDetailed),
     ("get_login_guide", (CTX,), {}, f"{CP}/login-guide", {}, "login_guide", LoginGuide),
+    (
+        "get_hypothesis",
+        (CTX, 5),
+        {},
+        f"{CP}/hypotheses/5",
+        {},
+        "hypothesis_detailed",
+        HypothesisDetailed,
+    ),
     (
         "get_tenant_credentials",
         (CTX, 4),
@@ -551,6 +570,112 @@ async def test_update_finding_conflict_is_reported(
 
     with pytest.raises(CoreConflict):
         await client.update_finding(CTX, 5, FindingPatch(severity=1.0))
+
+
+# ---------------------------------------------------------------------------- hypotheses
+
+
+async def test_create_hypothesis_posts_the_body_and_returns_the_id(
+    client: CoreClient, core: respx.MockRouter, load_fixture: Callable[[str], Any]
+) -> None:
+    fixture = load_fixture("hypothesis_creation")
+    route = core.post(f"{CP}/hypotheses").respond(201, headers={"Location": f"{CP}/hypotheses/9"})
+
+    hypothesis_id = await client.create_hypothesis(CTX, HypothesisCreation.model_validate(fixture))
+
+    assert hypothesis_id == 9
+    assert json.loads(route.calls.last.request.content) == fixture
+
+
+async def test_list_hypotheses_sends_the_filters_the_core_names(
+    client: CoreClient, core: respx.MockRouter, load_fixture: Callable[[str], Any]
+) -> None:
+    route = core.get(f"{CP}/hypotheses").respond(200, json=load_fixture("hypothesis_summary_page"))
+
+    page = await client.list_hypotheses(
+        CTX,
+        statuses=[HypothesisStatus.OPEN, "IN_TEST"],
+        complexity=Complexity.COMPLEX,
+        vulnerability_id=12,
+        parent_id=5,
+        locked=False,
+        page=1,
+        size=500,
+    )
+
+    assert query_of(route) == {
+        "status": "OPEN,IN_TEST",
+        "complexity": "COMPLEX",
+        "vulnerabilityId": "12",
+        "parent": "5",
+        "locked": "false",
+        "page": "1",
+        "size": "100",
+    }
+    assert isinstance(page.content[0], HypothesisSummary)
+    assert page.content[1].park_reason == "WAITING_TICKET"
+
+
+async def test_list_hypotheses_without_filters_sends_only_the_paging(
+    client: CoreClient, core: respx.MockRouter, load_fixture: Callable[[str], Any]
+) -> None:
+    route = core.get(f"{CP}/hypotheses").respond(200, json=load_fixture("hypothesis_summary_page"))
+
+    await client.list_hypotheses(CTX)
+
+    assert query_of(route) == PAGE20
+
+
+async def test_list_hypothesis_events_pages_the_history(
+    client: CoreClient, core: respx.MockRouter, load_fixture: Callable[[str], Any]
+) -> None:
+    route = core.get(f"{CP}/hypotheses/5/events").respond(
+        200, json=load_fixture("hypothesis_events_page")
+    )
+
+    page = await client.list_hypothesis_events(CTX, 5, page=2, size=5)
+
+    assert query_of(route) == {"page": "2", "size": "5"}
+    assert isinstance(page.content[0], HypothesisEvent)
+
+
+async def test_patch_hypothesis_sends_only_the_given_fields(
+    client: CoreClient, core: respx.MockRouter
+) -> None:
+    route = core.patch(f"{CP}/hypotheses/5").respond(204)
+
+    await client.patch_hypothesis(CTX, 5, HypothesisPatch(tool_calls_used=4, actor="STRATEGIST"))
+
+    assert json.loads(route.calls.last.request.content) == {
+        "toolCallsUsed": 4,
+        "actor": "STRATEGIST",
+    }
+
+
+async def test_change_hypothesis_status_posts_the_whole_move(
+    client: CoreClient, core: respx.MockRouter, load_fixture: Callable[[str], Any]
+) -> None:
+    fixture = load_fixture("hypothesis_status")
+    route = core.post(f"{CP}/hypotheses/5/status").respond(204)
+
+    await client.change_hypothesis_status(CTX, 5, HypothesisStatusChange.model_validate(fixture))
+
+    assert json.loads(route.calls.last.request.content) == fixture
+
+
+async def test_a_refused_hypothesis_move_is_a_conflict_with_the_core_message(
+    client: CoreClient, core: respx.MockRouter
+) -> None:
+    core.post(f"{CP}/hypotheses/5/status").respond(
+        409, text="Cannot move a hypothesis from OPEN to CONCLUDED (agent)"
+    )
+
+    with pytest.raises(CoreConflict) as raised:
+        await client.change_hypothesis_status(
+            CTX, 5, HypothesisStatusChange(status=HypothesisStatus.CONCLUDED, actor="HUNTER")
+        )
+
+    assert "Cannot move a hypothesis from OPEN to CONCLUDED" in str(raised.value)
 
 
 # ---------------------------------------------------------------------------- tenants

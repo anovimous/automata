@@ -1,0 +1,27 @@
+{
+  "id": 5,
+  "thesis": "The invoice id is not checked against the caller",
+  "status": "OPEN",
+  "complexity": "SIMPLE",
+  "locked": false,
+  "requestIds": [
+    7
+  ],
+  "vulnerabilityIds": [
+    12
+  ],
+  "nextStep": "Fetch invoice 4 as tenant B",
+  "impact": 0.8,
+  "toolCallBudget": 200,
+  "toolCallsUsed": 0,
+  "creationDate": "2026-12-01T09:00:00Z",
+  "updatedAt": "2026-12-01T09:00:00Z",
+  "childIds": [
+    6
+  ],
+  "observation": "Tenant B got 200 on invoice 4",
+  "conclusion": null,
+  "reason": "claimed",
+  "creatorType": "AGENT",
+  "creatorLabel": "HUNTER"
+}
