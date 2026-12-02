@@ -27,6 +27,7 @@ import com.automata.agentcontext.common.enums.RepresentativeStrategy;
 import com.automata.common.exception.InUseException;
 import com.automata.common.utils.Phrases;
 import com.automata.finding.FindingRepository;
+import com.automata.hypothesis.HypothesisRepository;
 import com.automata.host.Host;
 import com.automata.host.HostRepository;
 import com.automata.job.repository.HttpJobRepository;
@@ -75,6 +76,8 @@ public class AgentContextService {
 	private final HttpJobRepository jobRepo;
 
 	private final FindingRepository findingRepo;
+
+	private final HypothesisRepository hypothesisRepo;
 
 	private final RequestEqualitySetRepository equalitySetRepo;
 
@@ -286,13 +289,16 @@ public class AgentContextService {
 		// the jobs and the findings of the agent of a context refer to it, and they are not the context's to delete
 		long jobs = jobRepo.countByAgentContextId(contextId);
 		long findings = findingRepo.countByAgentContextId(contextId);
+		long hypotheses = hypothesisRepo.countByAgentContextId(contextId);
 
-		if (jobs > 0 || findings > 0) {
+		if (jobs > 0 || findings > 0 || hypotheses > 0) {
 			List<String> parts = new ArrayList<>();
 			if (jobs > 0)
 				parts.add(Phrases.count(jobs, "job", "jobs"));
 			if (findings > 0)
 				parts.add(Phrases.count(findings, "finding", "findings"));
+			if (hypotheses > 0)
+				parts.add(Phrases.count(hypotheses, "hypothesis", "hypotheses"));
 			throw new InUseException("Agent context " + contextId + " cannot be deleted: it is still used by "
 					+ Phrases.list(parts));
 		}
