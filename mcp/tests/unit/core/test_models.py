@@ -390,3 +390,12 @@ def test_a_vulnerability_key_is_kept_and_left_out_when_null() -> None:
 
     assert with_key.to_output()["key"] == "idor-bola"
     assert "key" not in without.to_output()
+
+
+def test_a_context_has_an_optional_ticket_expiry_time(load_fixture: Callable[[str], Any]) -> None:
+    data = load_fixture("agent_context_detailed")
+
+    assert AgentContextDetailed.model_validate(data).ticket_expiry_time == 48
+    without = AgentContextDetailed.model_validate(data | {"ticketExpiryTime": None})
+    assert without.ticket_expiry_time is None
+    assert "ticketExpiryTime" not in without.to_output()

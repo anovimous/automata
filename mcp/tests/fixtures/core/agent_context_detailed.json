@@ -19,6 +19,7 @@
   "defaultPriority": 2,
   "maxRate": 30,
   "defaultJobRate": 10,
+  "ticketExpiryTime": 48,
   "creationDate": "2026-10-20T09:15:30Z",
   "items": [
     {

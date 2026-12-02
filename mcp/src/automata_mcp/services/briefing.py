@@ -39,6 +39,7 @@ def context_section(context: AgentContextDetailed) -> dict[str, Any]:
         "defaults": {key: value for key, value in defaults.items() if value is not None},
         "maxRate": context.max_rate,
         "defaultJobRate": context.default_job_rate,
+        "ticketExpiryTime": context.ticket_expiry_time,
     }
     return {key: value for key, value in section.items() if value is not None}
 

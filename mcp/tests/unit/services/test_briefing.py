@@ -91,6 +91,7 @@ def test_context_section_keeps_the_fields_of_the_plan(load_fixture: Callable[[st
         "defaults": {"duration": "SHORT", "verbosity": "SUMMARIZED", "priority": 2},
         "maxRate": 30,
         "defaultJobRate": 10,
+        "ticketExpiryTime": 48,
     }
 
 
@@ -102,6 +103,7 @@ def test_context_section_leaves_out_what_is_not_set(load_fixture: Callable[[str]
         "defaultPriority": None,
         "maxRate": None,
         "defaultJobRate": None,
+        "ticketExpiryTime": None,
     }
 
     section = context_section(AgentContextDetailed.model_validate(data))
@@ -109,6 +111,7 @@ def test_context_section_leaves_out_what_is_not_set(load_fixture: Callable[[str]
     assert "description" not in section
     assert "maxRate" not in section
     assert "defaultJobRate" not in section
+    assert "ticketExpiryTime" not in section
     assert section["defaults"] == {}
 
 
