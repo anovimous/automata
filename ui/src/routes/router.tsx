@@ -29,6 +29,8 @@ import { FindingDetailRoute } from "./findings/detail";
 import { HypothesesListRoute, type HypothesesSearch } from "./hypotheses/list";
 import { HypothesisDetailRoute } from "./hypotheses/detail";
 import { IntelListRoute, type IntelSearch } from "./intel/list";
+import { TicketsListRoute, type TicketsSearch } from "./tickets/list";
+import { TicketDetailRoute } from "./tickets/detail";
 import { AgentContextsListRoute } from "./agentcontexts/list";
 import { AgentContextDetailRoute } from "./agentcontexts/detail";
 import { RoutinesListRoute } from "./routines/list";
@@ -331,6 +333,29 @@ const intelListRoute = createRoute({
   component: IntelListRoute,
 });
 
+// ----- Tickets -----
+const ticketsListRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/tickets",
+  validateSearch: (s: Record<string, unknown>): TicketsSearch => ({
+    page: s.page ? Number(s.page) : undefined,
+    size: s.size ? Number(s.size) : undefined,
+    contextId: s.contextId ? Number(s.contextId) : undefined,
+    status: typeof s.status === "string" ? s.status : undefined,
+    type: typeof s.type === "string" ? s.type : undefined,
+    hypothesisId: s.hypothesisId ? Number(s.hypothesisId) : undefined,
+  }),
+  component: TicketsListRoute,
+});
+
+const ticketDetailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/tickets/$ticketId",
+  parseParams: (p) => ({ ticketId: Number(p.ticketId) }),
+  stringifyParams: (p) => ({ ticketId: String(p.ticketId) }),
+  component: TicketDetailRoute,
+});
+
 // ----- Hypotheses -----
 const hypothesesListRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -476,6 +501,8 @@ const routeTree = rootRoute.addChildren([
   hypothesesListRoute,
   hypothesisDetailRoute,
   intelListRoute,
+  ticketsListRoute,
+  ticketDetailRoute,
   agentContextsListRoute,
   agentContextDetailRoute,
   routinesListRoute,

@@ -824,6 +824,57 @@ export interface IntelCreationRequest {
 }
 
 // -----------------------------------------------------------------------------
+// Tickets (what an agent asks a person without stopping)
+// -----------------------------------------------------------------------------
+export type TicketType = "APPROVE_ACTION" | "SCOPE_EXPANSION" | "CREDENTIAL" | "QUESTION" | "INFRA";
+export type TicketStatus = "WAITING" | "ANSWERED" | "EXPIRED" | "WITHDRAWN";
+export type TicketAnswer =
+  | "APPROVED"
+  | "APPROVED_WITH_LIMITS"
+  | "REJECTED"
+  | "DONE"
+  | "IGNORED"
+  | "TENANT_RETIRED";
+
+export interface Ticket {
+  id: number;
+  contextId: number;
+  type: TicketType;
+  status: TicketStatus;
+  description: string;
+  /** APPROVE_ACTION only. */
+  risk?: string | null;
+  method?: HttpMethod | null;
+  /** The pattern, in Automata's variable format such as `/api/v2/invoices/4@INT`. */
+  path?: string | null;
+  /** SCOPE_EXPANSION only. */
+  requestIds?: number[] | null;
+  /** CREDENTIAL only. */
+  tenantId?: number | null;
+  hypothesisId?: number | null;
+  answer?: TicketAnswer | null;
+  answerText?: string | null;
+  raisedBy: string;
+  creationDate: string;
+  answeredAt?: string | null;
+  expiresAt?: string | null;
+}
+
+/** A QUESTION has a text and no choice; APPROVED_WITH_LIMITS needs the text. */
+export interface TicketAnswerRequest {
+  answer?: TicketAnswer;
+  answerText?: string;
+}
+
+export interface TicketFilter {
+  contextId?: number;
+  status?: TicketStatus[];
+  type?: TicketType;
+  hypothesisId?: number;
+  answer?: TicketAnswer[];
+}
+
+// -----------------------------------------------------------------------------
 // Agent contexts (the human side: configure what an AI agent may work on)
 // -----------------------------------------------------------------------------
 export interface AgentContextItem {

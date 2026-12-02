@@ -8,6 +8,8 @@ import {
   useSetHypothesisLock,
 } from "@/hooks/useHypotheses";
 import { useAgentContext } from "@/hooks/useAgentContexts";
+import { useTickets } from "@/hooks/useTickets";
+import { TicketStatusPill, TicketTypePill } from "@/components/ticket/pills";
 import { useHost } from "@/hooks/useHosts";
 import { useVulnerability } from "@/hooks/useResources";
 import { useSetTopBar } from "@/components/layout/top-bar";
@@ -48,6 +50,7 @@ export function HypothesisDetailRoute() {
   const programId = hostQ.data?.programId;
   const hostId = ctxQ.data?.hostId;
   const [eventsPage, setEventsPage] = React.useState(0);
+  const ticketsQ = useTickets({ hypothesisId }, { page: 0, size: 20 });
   const eventsQ = useHypothesisEvents(hypothesisId, { page: eventsPage, size: 20 });
   const patchMut = usePatchHypothesis();
   const lockMut = useSetHypothesisLock();
@@ -253,6 +256,37 @@ export function HypothesisDetailRoute() {
                   </div>
                   <div className="whitespace-pre-wrap">{h.reason || "—"}</div>
                 </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Tickets</CardTitle>
+                <Badge variant="muted">{ticketsQ.data?.totalElements ?? 0}</Badge>
+              </CardHeader>
+              <CardContent>
+                {ticketsQ.data && ticketsQ.data.content.length > 0 ? (
+                  <ul className="divide-y divide-border">
+                    {ticketsQ.data.content.map((t) => (
+                      <li key={t.id} className="py-2 flex items-center gap-2 text-sm">
+                        <Link
+                          to="/tickets/$ticketId"
+                          params={{ ticketId: t.id }}
+                          className="font-mono text-xs hover:underline"
+                        >
+                          #{t.id}
+                        </Link>
+                        <TicketTypePill type={t.type} />
+                        <TicketStatusPill status={t.status} />
+                        <span className="truncate text-muted-foreground">{t.description}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="text-xs text-muted-foreground">
+                    No ticket was raised for this hypothesis.
+                  </div>
+                )}
               </CardContent>
             </Card>
 

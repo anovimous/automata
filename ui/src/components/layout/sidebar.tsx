@@ -15,8 +15,11 @@ import {
   Bot,
   Lightbulb,
   StickyNote,
+  Ticket,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { Badge } from "@/components/ui/badge";
+import { useWaitingTicketCount } from "@/hooks/useTickets";
 
 interface NavItem {
   to: string;
@@ -25,6 +28,8 @@ interface NavItem {
   // Match the active state when pathname starts with this.
   // Useful for nested routes (e.g. /programs/123).
   matchPrefix?: string;
+  // A count shown next to the label
+  badge?: "tickets";
 }
 
 const NAV: NavItem[][] = [
@@ -36,6 +41,7 @@ const NAV: NavItem[][] = [
   [
     { to: "/findings", label: "Findings", icon: ShieldAlert, matchPrefix: "/findings" },
     { to: "/hypotheses", label: "Hypotheses", icon: Lightbulb, matchPrefix: "/hypotheses" },
+    { to: "/tickets", label: "Tickets", icon: Ticket, matchPrefix: "/tickets", badge: "tickets" },
     { to: "/intel", label: "Intel", icon: StickyNote, matchPrefix: "/intel" },
     { to: "/agent-contexts", label: "Agent contexts", icon: Bot, matchPrefix: "/agent-contexts" },
   ],
@@ -50,6 +56,17 @@ const NAV: NavItem[][] = [
   ],
   [{ to: "/settings", label: "Settings", icon: Settings, matchPrefix: "/settings" }],
 ];
+
+// The tickets that wait for a person; the count comes from the list route and is refetched every minute
+function WaitingTicketsBadge() {
+  const { data } = useWaitingTicketCount();
+  if (!data) return null;
+  return (
+    <Badge variant="warning" className="ml-auto" aria-label={`${data} waiting tickets`}>
+      {data}
+    </Badge>
+  );
+}
 
 export function Sidebar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -83,6 +100,7 @@ export function Sidebar() {
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">{item.label}</span>
+                  {item.badge === "tickets" && <WaitingTicketsBadge />}
                 </Link>
               );
             })}

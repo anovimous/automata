@@ -56,6 +56,8 @@ export type ActivityKind =
   | "patch-finding"
   | "review-finding"
   | "delete-finding"
+  | "answer-ticket"
+  | "withdraw-ticket"
   | "create-intel"
   | "delete-intel"
   | "create-agent-context"
