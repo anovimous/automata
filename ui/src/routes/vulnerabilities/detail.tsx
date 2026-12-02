@@ -106,6 +106,11 @@ export function VulnerabilityDetailRoute() {
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="space-y-1.5">
+            <Label>Key</Label>
+            <Input value={vulnQ.data?.key ?? ""} readOnly disabled className="font-mono" />
+            <div className="text-[11px] text-muted-foreground">Set at creation, it cannot be changed.</div>
+          </div>
+          <div className="space-y-1.5">
             <Label>Name</Label>
             <Input value={name} onChange={(e) => setName(e.target.value)} />
           </div>
