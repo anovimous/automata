@@ -620,6 +620,8 @@ export interface HttpJobResponse {
   /** A draft that needs someone: an unapproved AI job, or one whose files failed. */
   waitingForAction: boolean;
   agentContextUuid?: string | null;
+  /** The hypothesis an AI job tests. */
+  hypothesisId?: number | null;
 }
 
 export interface HttpJobSummary {
@@ -635,6 +637,7 @@ export interface HttpJobSummary {
   approved: boolean;
   terminal: boolean;
   waitingForAction: boolean;
+  hypothesisId?: number | null;
 }
 
 export interface GenericHttpJobDetails {
@@ -676,6 +679,9 @@ export interface HttpJobFilter {
   createdBy?: JobCreator;
   agentContextId?: number;
   targetRequestId?: number;
+  hypothesisId?: number;
+  /** AI jobs that ended and have no result summary yet. */
+  awaitingAiResult?: boolean;
 }
 
 // -----------------------------------------------------------------------------

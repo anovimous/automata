@@ -331,6 +331,18 @@ export function JobDetailRoute() {
                       </div>
                     )}
                   </div>
+                  {job.hypothesisId && (
+                    <div className="text-xs">
+                      Tests hypothesis{" "}
+                      <Link
+                        to="/hypotheses/$hypothesisId"
+                        params={{ hypothesisId: job.hypothesisId }}
+                        className="font-mono hover:underline"
+                      >
+                        #{job.hypothesisId}
+                      </Link>
+                    </div>
+                  )}
                   {job.agentContextUuid && (
                     <div className="text-[11px] text-muted-foreground font-mono">
                       Context {job.agentContextUuid}
