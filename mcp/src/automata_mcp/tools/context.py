@@ -23,7 +23,7 @@ def register(mcp: MCPServer[AppState]) -> None:
         defaults, maxRate, defaultJobRate), `host` (rate limits, technologies, notes), `targets`
         (the requests you can create jobs on, each with its method, path and content type),
         `tenants` (the identities
-        of the context with their authentication data and the ids of their requests),
+        of the context with their session and the ids of their requests),
         `allowedRoutines` (the only routines you can use in create_job, each with its
         configSchema, whether it needs a wordlist and what it can target), `recentJobs` (your ten
         newest jobs, to pick up where an earlier session stopped), `recentFindings` (the total and
@@ -31,7 +31,7 @@ def register(mcp: MCPServer[AppState]) -> None:
 
         Read the notes: they say how many targets are not job-eligible or need a human to approve
         a job, what the rate limits are (a host limit of 0 closes the host to jobs), and which
-        routines need a wordlist. The tenants' authentication data is sensitive: never copy it
+        routines need a wordlist. The tenants' sessions are sensitive: never copy them
         into a finding; mask tokens.
 
         If a routine cannot be read, its slot in `allowedRoutines` holds an `error` instead; call
@@ -108,13 +108,14 @@ def register(mcp: MCPServer[AppState]) -> None:
     async def list_tenants(
         context_uuid: ContextUuid, ctx: Context[AppState, Any]
     ) -> dict[str, Any]:
-        """Returns the tenants (identities) of the context, each with its name, email, static
-        authentication data (headers, cookies, query parameters; none when the tenant has none)
-        and `requestIds`, the in-context requests that belong to it.
+        """Returns the tenants (identities) of the context, each with its name, email, `session`
+        (what its jobs send: headers, cookies, query parameters and the times the session was
+        made and ends; none when the tenant has none) and `requestIds`, the in-context requests
+        that belong to it. The credentials are not part of it (see get_tenant_credentials).
 
-        Authentication data is sensitive: use it only to understand which identity a request
-        belongs to or to reproduce a finding; never include it in a finding's evidence verbatim,
-        mask tokens. A tenant with no requestIds is an identity you may test with (for example in
+        A session is sensitive: use it only to understand which identity a request belongs to or
+        to reproduce a finding; never include it in a finding's evidence verbatim, mask tokens.
+        A tenant with no requestIds is an identity you may test with (for example in
         access-control checks) although no in-context request belongs to it. A job always runs as
         the tenant of its target request; you cannot pick another one.
         """

@@ -47,7 +47,7 @@ public abstract class AgentContextMapper {
 	public static AgentContextTenantResponse toTenantResponse(Tenant tenant, List<Long> requestIds) {
 		return AgentContextTenantResponse.builder().tenantId(tenant.getId()).name(tenant.getName())
 				.email(tenant.getEmail())
-				.authData(tenant.getAuthentication() != null ? tenant.getAuthentication().getAuthData() : null)
+				.session(tenant.getSession())
 				.requestIds(requestIds).build();
 	}
 

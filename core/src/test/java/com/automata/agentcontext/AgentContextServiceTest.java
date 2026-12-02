@@ -63,6 +63,8 @@ class AgentContextServiceTest {
 	@Mock
 	TenantRepository tenantRepo;
 	@Mock
+	com.automata.tenant.TenantService tenantService;
+	@Mock
 	com.automata.job.repository.HttpJobRepository jobRepo;
 	@Mock
 	com.automata.finding.FindingRepository findingRepo;
@@ -782,6 +784,65 @@ class AgentContextServiceTest {
 		when(tenantRepo.findAllById(List.of(4L))).thenReturn(List.of(tenant(4L, host(2L))));
 
 		assertThrows(IllegalArgumentException.class, () -> service.createContext(creationWithTenants(List.of(4L))));
+	}
+
+	// ---- credentials and session of a tenant of the context
+
+	private static final java.util.UUID CONTEXT_UUID = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111");
+
+	private AgentContext contextWithTenant(Tenant t) {
+		AgentContext ctx = AgentContext.builder().id(1L).host(host(1L)).tenants(new java.util.ArrayList<>(List.of(t))).build();
+		when(contextRepo.findByUuid(CONTEXT_UUID)).thenReturn(Optional.of(ctx));
+		return ctx;
+	}
+
+	@Test
+	void contextTenantCredentialsOfATenantOfTheContextAreReturned() {
+		Tenant t = tenant(4L, host(1L));
+		t.setCredentials(new com.automata.tenant.TenantCredentials("secret", "seed"));
+		contextWithTenant(t);
+
+		com.automata.tenant.TenantCredentials credentials = service.getContextTenantCredentials(CONTEXT_UUID, 4L);
+
+		assertEquals("secret", credentials.getPassword());
+		assertEquals("seed", credentials.getTotpSeed());
+	}
+
+	@Test
+	void contextTenantCredentialsOfATenantNotInTheContextAreNotFound() {
+		contextWithTenant(tenant(4L, host(1L)));
+
+		EntityNotFoundException e = assertThrows(EntityNotFoundException.class,
+				() -> service.getContextTenantCredentials(CONTEXT_UUID, 5L));
+		assertEquals("Tenant not found", e.getMessage());
+	}
+
+	@Test
+	void contextTenantWithoutCredentialsIsNotFound() {
+		contextWithTenant(tenant(4L, host(1L)));
+
+		EntityNotFoundException e = assertThrows(EntityNotFoundException.class,
+				() -> service.getContextTenantCredentials(CONTEXT_UUID, 4L));
+		assertEquals("Credentials not found", e.getMessage());
+	}
+
+	@Test
+	void setContextTenantSessionDelegatesForATenantOfTheContext() {
+		contextWithTenant(tenant(4L, host(1L)));
+		com.automata.tenant.TenantSession session = new com.automata.tenant.TenantSession();
+
+		service.setContextTenantSession(CONTEXT_UUID, 4L, session);
+
+		verify(tenantService).setSession(4L, session);
+	}
+
+	@Test
+	void setContextTenantSessionOfATenantNotInTheContextIsNotFoundAndWritesNothing() {
+		contextWithTenant(tenant(4L, host(1L)));
+
+		assertThrows(EntityNotFoundException.class,
+				() -> service.setContextTenantSession(CONTEXT_UUID, 5L, new com.automata.tenant.TenantSession()));
+		verify(tenantService, org.mockito.Mockito.never()).setSession(any(), any());
 	}
 
 	@Test

@@ -33,6 +33,7 @@ from automata_mcp.core.models.findings import AiFindingCreation, FindingPatch
 from automata_mcp.core.models.jobs import AiJobCreation
 from automata_mcp.core.models.reference import WordlistCreation
 from automata_mcp.core.models.requests import AiRequestAddition
+from automata_mcp.core.models.tenants import TenantSessionPayload
 
 DEFAULT_CORE_URL = "http://localhost:8080"
 OPENAPI_PATH = "/v3/api-docs"
@@ -59,6 +60,10 @@ SAMPLE_CALLS: dict[str, Invoke] = {
     "list_resolved_targets": lambda c: c.list_resolved_targets(CONTEXT),
     "get_host": lambda c: c.get_host(CONTEXT),
     "list_tenants": lambda c: c.list_tenants(CONTEXT),
+    "get_tenant_credentials": lambda c: c.get_tenant_credentials(CONTEXT, ID),
+    "set_tenant_session": lambda c: c.set_tenant_session(
+        CONTEXT, ID, TenantSessionPayload(populated_at="2026-10-20T09:00:00Z")
+    ),
     "list_context_requests": lambda c: c.list_context_requests(CONTEXT, equality_set_id=ID),
     "get_request_metadata": lambda c: c.get_request_metadata(CONTEXT, ID),
     "get_request_raw": lambda c: c.get_request_raw(CONTEXT, ID),

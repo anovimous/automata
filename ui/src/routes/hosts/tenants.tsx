@@ -73,7 +73,7 @@ export function HostTenantsRoute() {
           data={data?.content ?? []}
           rowKey={(r) => r.id}
           isLoading={isLoading}
-          emptyMessage="No tenants. Create one to attach authentication data."
+          emptyMessage="No tenants. Create one to give it credentials and a session."
           onRowClick={(r) =>
             navigate({
               to: "/programs/$programId/hosts/$hostId/tenants/$tenantId",

@@ -383,7 +383,7 @@ export function AgentContextDetailRoute() {
               <CardContent className="space-y-3">
                 {ctx.tenantIds.length === 0 ? (
                   <div className="text-xs text-muted-foreground">
-                    No tenant: the agent has no authentication data to use.
+                    No tenant: the agent has no session to use.
                   </div>
                 ) : (
                   <ul className="space-y-1">

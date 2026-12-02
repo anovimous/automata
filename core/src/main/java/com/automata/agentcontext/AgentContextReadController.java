@@ -14,6 +14,8 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -44,8 +46,13 @@ import com.automata.response.ResponseService;
 import com.automata.storage.BodyDownloads;
 import com.automata.storage.StoredBody;
 
+import com.automata.tenant.TenantCredentials;
+import com.automata.tenant.TenantMapper;
+import com.automata.tenant.TenantSessionRequest;
+
 import io.awspring.cloud.s3.S3Resource;
 
+import jakarta.validation.Valid;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
@@ -87,6 +94,26 @@ public class AgentContextReadController {
 	public ResponseEntity<List<AgentContextTenantResponse>> getTenants(@PathVariable UUID uuid) {
 
 		return ResponseEntity.ok(contextService.getContextTenants(uuid));
+
+	}
+
+	// The credentials of a tenant of the context, for the agent that logs the research accounts in
+	@GetMapping("/tenants/{tenantId}/credentials")
+	public ResponseEntity<TenantCredentials> getTenantCredentials(@PathVariable UUID uuid,
+			@PathVariable Long tenantId) {
+
+		return ResponseEntity.ok(contextService.getContextTenantCredentials(uuid, tenantId));
+
+	}
+
+	// Replaces the session of a tenant of the context; the agent that logs in gives the two times
+	@PutMapping("/tenants/{tenantId}/session")
+	public ResponseEntity<Void> putTenantSession(@PathVariable UUID uuid, @PathVariable Long tenantId,
+			@Valid @RequestBody TenantSessionRequest request) {
+
+		contextService.setContextTenantSession(uuid, tenantId, TenantMapper.toSession(request));
+
+		return ResponseEntity.status(204).build();
 
 	}
 

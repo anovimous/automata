@@ -42,7 +42,10 @@ import com.automata.request.equalityset.RequestEqualitySetRepository;
 import com.automata.routine.Routine;
 import com.automata.routine.RoutineRepository;
 import com.automata.tenant.Tenant;
+import com.automata.tenant.TenantCredentials;
 import com.automata.tenant.TenantRepository;
+import com.automata.tenant.TenantService;
+import com.automata.tenant.TenantSession;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -62,6 +65,8 @@ public class AgentContextService {
 	private final RequestRepository requestRepo;
 
 	private final TenantRepository tenantRepo;
+
+	private final TenantService tenantService;
 
 	private final HttpJobRepository jobRepo;
 
@@ -391,6 +396,36 @@ public class AgentContextService {
 
 		return context.getTenants().stream().map(tenant -> AgentContextMapper.toTenantResponse(tenant,
 				requestIdsByTenantId.getOrDefault(tenant.getId(), List.of()))).toList();
+
+	}
+
+	// The credentials of a tenant of the context. A tenant that is not in the context answers as if it did not exist.
+	@Transactional(readOnly = true)
+	public TenantCredentials getContextTenantCredentials(UUID contextUuid, Long tenantId) {
+
+		Tenant tenant = this.requireTenantOfContext(this.getContextByUuid(contextUuid), tenantId);
+
+		if (tenant.getCredentials() == null)
+			throw new EntityNotFoundException("Credentials not found");
+
+		return tenant.getCredentials();
+
+	}
+
+	// Replaces the session of a tenant of the context. A tenant that is not in the context answers as if it did not exist.
+	@Transactional
+	public void setContextTenantSession(UUID contextUuid, Long tenantId, TenantSession session) {
+
+		this.requireTenantOfContext(this.getContextByUuid(contextUuid), tenantId);
+
+		tenantService.setSession(tenantId, session);
+
+	}
+
+	private Tenant requireTenantOfContext(AgentContext context, Long tenantId) {
+
+		return context.getTenants().stream().filter(tenant -> tenant.getId().equals(tenantId)).findFirst()
+				.orElseThrow(() -> new EntityNotFoundException("Tenant not found"));
 
 	}
 

@@ -86,16 +86,17 @@ async def test_get_host_returns_the_rate_limits(
     assert "notes" not in data
 
 
-async def test_list_tenants_returns_authentication_and_request_ids(
+async def test_list_tenants_returns_the_session_and_request_ids_and_never_credentials(
     agent: Agent, known_context: respx.MockRouter
 ) -> None:
     result = await agent.call_tool("list_tenants", {"context_uuid": CTX})
 
     tenants = (result.structured_content or {})["tenants"]
     assert [t["tenantId"] for t in tenants] == [4, 5]
-    assert tenants[0]["authData"]["data"]["cookies"] == [{"key": "sid", "value": "s1"}]
+    assert tenants[0]["session"]["cookies"] == [{"key": "sid", "value": "s1"}]
+    assert "credentials" not in tenants[0]
     assert tenants[0]["requestIds"] == [7, 21]
-    assert "authData" not in tenants[1]
+    assert "session" not in tenants[1]
 
 
 async def test_list_targets_enriches_by_default(

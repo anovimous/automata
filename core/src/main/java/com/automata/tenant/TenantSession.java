@@ -1,5 +1,6 @@
-package com.automata.tenant.authentication;
+package com.automata.tenant;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -9,12 +10,15 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+// What the jobs of a tenant send to the host once it is logged in. The writer of the session gives the
+// two times and the core only stores them: it never acts on an expired session. lifeTimeInSeconds is
+// an instant, despite its name (the worker contract names it so).
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class StaticData {
+public class TenantSession {
 
 	@Builder.Default
 	private List<AuthNameValuePair> headers = new ArrayList<>();
@@ -24,5 +28,9 @@ public class StaticData {
 
 	@Builder.Default
 	private List<AuthNameValuePair> queryParameters = new ArrayList<>();
+
+	private Instant lifeTimeInSeconds;
+
+	private Instant populatedAt;
 
 }

@@ -12,18 +12,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.automata.common.dto.response.PageHolderResponse;
-import com.automata.tenant.authentication.Authentication;
-import com.automata.tenant.authentication.AuthenticationCreationRequest;
-import com.automata.tenant.authentication.AuthenticationDto;
-import com.automata.tenant.authentication.AuthenticationMapper;
-import com.automata.tenant.authentication.AuthenticationPatchRequest;
-import com.automata.tenant.authentication.AuthenticationService;
 import com.automata.tenant.common.dto.TenantSummaryResponseDto;
 
 import lombok.RequiredArgsConstructor;
@@ -35,8 +30,6 @@ import jakarta.validation.Valid;
 public class TenantController {
 
 	private final TenantService tenantService;
-
-	private final AuthenticationService authService;
 
 	// Tenant specific endpoints ->:
 
@@ -94,41 +87,26 @@ public class TenantController {
 
 	}
 
-	// Tenant authentication specific endpoints ->:
+	// Tenant credentials and session endpoints ->:
 
-	@GetMapping("/{tenantId}/authentication")
+	@PutMapping("/{tenantId}/credentials")
+	public ResponseEntity<Void> putCredentials(@PathVariable Long tenantId,
+			@Valid @RequestBody TenantCredentialsRequest request) {
 
-	public ResponseEntity<AuthenticationDto> getAuthentication(@PathVariable Long tenantId) {
-
-		Authentication authentication = authService.getAuthenticationOfTenant(tenantId);
-
-		AuthenticationDto authenticationResponse = AuthenticationMapper.toAuthenticationDto(authentication);
-
-		return ResponseEntity.ok(authenticationResponse);
-
-	}
-
-	@PostMapping("/{tenantId}/authentication")
-	public ResponseEntity<Void> createAuthentication(@PathVariable Long tenantId,
-			@Valid @RequestBody AuthenticationCreationRequest request) {
-
-		Authentication toBeCreatedAuthentication = AuthenticationMapper.toAuthentication(request);
-
-		Authentication createdAuthentication = authService.createAuthentication(toBeCreatedAuthentication, tenantId);
-
-		return ResponseEntity.status(201)
-				.location(URI.create(
-						String.format("/api/tenants/%d/authentication", createdAuthentication.getTenant().getId())))
-				.build();
-	}
-
-	@PatchMapping("/{tenantId}/authentication")
-	public ResponseEntity<Void> patchAuthentication(@PathVariable Long tenantId,
-			@RequestBody AuthenticationPatchRequest patchRequest) {
-
-		authService.patchAuthentication(patchRequest, tenantId);
+		tenantService.setCredentials(tenantId, new TenantCredentials(request.password(), request.totpSeed()));
 
 		return ResponseEntity.status(204).build();
+
+	}
+
+	@PutMapping("/{tenantId}/session")
+	public ResponseEntity<Void> putSession(@PathVariable Long tenantId,
+			@Valid @RequestBody TenantSessionRequest request) {
+
+		tenantService.setSession(tenantId, TenantMapper.toSession(request));
+
+		return ResponseEntity.status(204).build();
+
 	}
 
 }

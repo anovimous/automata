@@ -13,6 +13,7 @@ from automata_mcp.core.client import CoreClient, id_from_location, join_states
 from automata_mcp.core.errors import (
     CoreBadRequest,
     CoreConflict,
+    CoreError,
     CoreNotFound,
     CorePayloadTooLarge,
     CoreResponseError,
@@ -45,7 +46,11 @@ from automata_mcp.core.models.reference import (
 )
 from automata_mcp.core.models.requests import AiRequestAddition, RequestMetadata, RequestRaw
 from automata_mcp.core.models.responses import ResponseMetadata, ResponseRaw
-from automata_mcp.core.models.tenants import AgentContextTenant
+from automata_mcp.core.models.tenants import (
+    AgentContextTenant,
+    TenantCredentials,
+    TenantSessionPayload,
+)
 from automata_mcp.core.paging import Page
 
 BASE = "http://core.test:8080"
@@ -135,6 +140,15 @@ GET_JSON_CASES: list[tuple[str, tuple[Any, ...], dict[str, Any], str, dict[str, 
     ),
     ("get_wordlist", (3,), {}, "/api/wordlists/3", {}, "wordlist_detailed", WordlistDetailed),
     ("get_finding", (CTX, 5), {}, f"{CP}/findings/5", {}, "finding_detailed", AgentFindingDetailed),
+    (
+        "get_tenant_credentials",
+        (CTX, 4),
+        {},
+        f"{CP}/tenants/4/credentials",
+        {},
+        "tenant_credentials",
+        TenantCredentials,
+    ),
 ]
 
 GET_LIST_CASES: list[tuple[str, str, str, type[BaseModel]]] = [
@@ -535,6 +549,60 @@ async def test_update_finding_conflict_is_reported(
 
     with pytest.raises(CoreConflict):
         await client.update_finding(CTX, 5, FindingPatch(severity=1.0))
+
+
+# ---------------------------------------------------------------------------- tenants
+
+
+async def test_set_tenant_session_puts_the_whole_flat_session(
+    client: CoreClient, core: respx.MockRouter, load_fixture: Callable[[str], Any]
+) -> None:
+    route = core.put(f"{CP}/tenants/4/session").respond(204)
+    session = TenantSessionPayload.model_validate(load_fixture("tenant_session"))
+
+    assert await client.set_tenant_session(CTX, 4, session) is None
+
+    assert json.loads(route.calls.last.request.content) == load_fixture("tenant_session")
+
+
+async def test_set_tenant_session_of_a_tenant_outside_the_context_is_not_found(
+    client: CoreClient, core: respx.MockRouter
+) -> None:
+    core.put(f"{CP}/tenants/9/session").respond(404, text="Tenant not found")
+
+    with pytest.raises(CoreNotFound):
+        await client.set_tenant_session(
+            CTX, 9, TenantSessionPayload(populated_at="2026-10-20T09:00:00Z")
+        )
+
+
+async def test_set_tenant_session_shows_the_core_refusal(
+    client: CoreClient, core: respx.MockRouter
+) -> None:
+    core.put(f"{CP}/tenants/4/session").respond(
+        400, text="at least one of headers, cookies and queryParameters must not be empty"
+    )
+
+    with pytest.raises(CoreError) as raised:
+        await client.set_tenant_session(
+            CTX, 4, TenantSessionPayload(populated_at="2026-10-20T09:00:00Z")
+        )
+
+    assert "at least one of headers" in str(raised.value)
+
+
+async def test_a_put_is_never_retried_on_5xx(
+    client: CoreClient, core: respx.MockRouter, sleeps: list[float]
+) -> None:
+    route = core.put(f"{CP}/tenants/4/session").respond(503, text="down")
+
+    with pytest.raises(CoreServerError):
+        await client.set_tenant_session(
+            CTX, 4, TenantSessionPayload(populated_at="2026-10-20T09:00:00Z")
+        )
+
+    assert route.call_count == 1
+    assert sleeps == []
 
 
 # ---------------------------------------------------------------------------- export, ingestion

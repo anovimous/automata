@@ -318,14 +318,75 @@ class AgentContextReadControllerTest {
 	// tenants
 
 	@Test
-	void tenants_listsTheTenantsWithTheirRequestsAndAuthentication() throws Exception {
+	void tenants_listsTheTenantsWithTheirRequestsAndSessionAndNeverTheCredentials() throws Exception {
 		when(contextService.getContextTenants(UUID_OF_CONTEXT)).thenReturn(List.of(
 				com.automata.agentcontext.common.dto.AgentContextTenantResponse.builder().tenantId(4L).name("alice")
-						.email("a@a.com").requestIds(List.of(10L, 12L)).build()));
+						.email("a@a.com")
+						.session(com.automata.tenant.TenantSession.builder()
+								.headers(List.of(new com.automata.tenant.AuthNameValuePair("Authorization", "Bearer a")))
+								.populatedAt(java.time.Instant.parse("2026-10-20T09:00:00Z")).build())
+						.requestIds(List.of(10L, 12L)).build()));
 
 		mvc.perform(get(BASE + "/tenants")).andExpect(status().isOk()).andExpect(jsonPath("$[0].tenantId").value(4))
 				.andExpect(jsonPath("$[0].name").value("alice"))
+				.andExpect(jsonPath("$[0].session.headers[0].key").value("Authorization"))
+				.andExpect(jsonPath("$[0].authData").doesNotExist())
+				.andExpect(jsonPath("$[0].credentials").doesNotExist())
 				.andExpect(jsonPath("$[0].requestIds[1]").value(12));
+	}
+
+	@Test
+	void tenantCredentials_areTheOnesOfThatTenant() throws Exception {
+		when(contextService.getContextTenantCredentials(UUID_OF_CONTEXT, 4L))
+				.thenReturn(new com.automata.tenant.TenantCredentials("secret", "seed"));
+
+		mvc.perform(get(BASE + "/tenants/4/credentials")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.password").value("secret")).andExpect(jsonPath("$.totpSeed").value("seed"));
+	}
+
+	@Test
+	void tenantCredentials_ofATenantOutsideTheContextOrWithoutThem_is404() throws Exception {
+		when(contextService.getContextTenantCredentials(UUID_OF_CONTEXT, 9L))
+				.thenThrow(new EntityNotFoundException("Tenant not found"));
+		when(contextService.getContextTenantCredentials(UUID_OF_CONTEXT, 5L))
+				.thenThrow(new EntityNotFoundException("Credentials not found"));
+
+		mvc.perform(get(BASE + "/tenants/9/credentials")).andExpect(status().isNotFound());
+		mvc.perform(get(BASE + "/tenants/5/credentials")).andExpect(status().isNotFound())
+				.andExpect(content().string("Credentials not found"));
+	}
+
+	@Test
+	void putTenantSession_replacesTheSessionOfATenantOfTheContext() throws Exception {
+		mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(BASE + "/tenants/4/session")
+				.contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+				.content("{\"cookies\":[{\"key\":\"s\",\"value\":\"v\"}],\"populatedAt\":\"2026-10-20T09:00:00Z\"}"))
+				.andExpect(status().isNoContent());
+
+		org.mockito.ArgumentCaptor<com.automata.tenant.TenantSession> session = org.mockito.ArgumentCaptor
+				.forClass(com.automata.tenant.TenantSession.class);
+		verify(contextService).setContextTenantSession(eq(UUID_OF_CONTEXT), eq(4L), session.capture());
+		org.junit.jupiter.api.Assertions.assertEquals("s", session.getValue().getCookies().get(0).getKey());
+		org.junit.jupiter.api.Assertions.assertTrue(session.getValue().getHeaders().isEmpty());
+	}
+
+	@Test
+	void putTenantSession_withoutPopulatedAt_is400_andReachesNothing() throws Exception {
+		mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(BASE + "/tenants/4/session")
+				.contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{}"))
+				.andExpect(status().isBadRequest());
+
+		verify(contextService, never()).setContextTenantSession(any(), any(), any());
+	}
+
+	@Test
+	void putTenantSession_ofATenantOutsideTheContext_is404() throws Exception {
+		doThrow(new EntityNotFoundException("Tenant not found")).when(contextService)
+				.setContextTenantSession(eq(UUID_OF_CONTEXT), eq(9L), any());
+
+		mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(BASE + "/tenants/9/session")
+				.contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+				.content("{\"populatedAt\":\"2026-10-20T09:00:00Z\"}")).andExpect(status().isNotFound());
 	}
 
 	@Test

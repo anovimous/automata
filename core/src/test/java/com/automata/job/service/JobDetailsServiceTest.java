@@ -1,8 +1,10 @@
 package com.automata.job.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.when;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,11 +21,14 @@ import com.automata.job.domain.model.embedded.TargetSelector;
 import com.automata.job.domain.model.enums.HttpJobScope;
 import com.automata.job.domain.model.enums.SelectorType;
 import com.automata.job.domain.valueobject.JobDetailsFileContainer;
+import com.automata.job.domain.valueobject.WorkerAuth;
 import com.automata.job.domain.valueobject.WorkerWordlist;
 import com.automata.job.repository.HttpJobRepository;
 import com.automata.routine.Routine;
 import com.automata.routine.RoutineRepository;
-import com.automata.tenant.authentication.AuthenticationRepository;
+import com.automata.tenant.AuthNameValuePair;
+import com.automata.tenant.Tenant;
+import com.automata.tenant.TenantSession;
 import com.automata.wordlist.Wordlist;
 
 @ExtendWith(MockitoExtension.class)
@@ -31,8 +36,6 @@ class JobDetailsServiceTest {
 
 	@Mock
 	HttpJobRepository httpJobRepo;
-	@Mock
-	AuthenticationRepository authRepo;
 	@Mock
 	RoutineRepository routineRepo;
 
@@ -82,6 +85,41 @@ class JobDetailsServiceTest {
 		when(httpJobRepo.findWordlistsByJobId(42L)).thenReturn(List.of());
 
 		assertEquals(List.of(), service.createJobDetailsContainer(job).wordlists());
+	}
+
+	private NarrowHttpJob jobOfTenant(Tenant tenant) {
+		NarrowHttpJob job = (NarrowHttpJob) job();
+		job.setTenant(tenant);
+		when(httpJobRepo.findWordlistsByJobId(42L)).thenReturn(List.of());
+		return job;
+	}
+
+	@Test
+	void theSessionOfTheTenantBecomesTheNestedAuthOfTheContract() {
+		TenantSession session = TenantSession.builder().headers(List.of(new AuthNameValuePair("Authorization", "Bearer a")))
+				.cookies(List.of(new AuthNameValuePair("session", "abc")))
+				.lifeTimeInSeconds(Instant.parse("2026-10-20T10:00:00Z")).populatedAt(Instant.parse("2026-10-20T09:00:00Z")).build();
+		Tenant tenant = Tenant.builder().id(3L).session(session).build();
+
+		WorkerAuth auth = service.createJobDetailsContainer(jobOfTenant(tenant)).auth();
+
+		assertEquals(List.of("Authorization"), auth.data().headers().stream().map(AuthNameValuePair::getKey).toList());
+		assertEquals(List.of("session"), auth.data().cookies().stream().map(AuthNameValuePair::getKey).toList());
+		assertEquals(List.of(), auth.data().queryParameters());
+		assertEquals(Instant.parse("2026-10-20T10:00:00Z"), auth.lifeTimeInSeconds());
+		assertEquals(Instant.parse("2026-10-20T09:00:00Z"), auth.populatedAt());
+	}
+
+	@Test
+	void aTenantWithoutASessionGivesNullAuthEvenWithCredentials() {
+		Tenant tenant = Tenant.builder().id(3L).credentials(new com.automata.tenant.TenantCredentials("p", "s")).build();
+
+		assertNull(service.createJobDetailsContainer(jobOfTenant(tenant)).auth());
+	}
+
+	@Test
+	void aJobWithoutATenantGivesNullAuth() {
+		assertNull(service.createJobDetailsContainer(jobOfTenant(null)).auth());
 	}
 
 	@Test

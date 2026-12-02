@@ -46,7 +46,7 @@ import com.automata.vulnerability.Vulnerability;
 import jakarta.persistence.EntityNotFoundException;
 
 @RepositoryIntegrationTest
-@Import(AgentContextService.class)
+@Import({ AgentContextService.class, com.automata.tenant.TenantService.class })
 class AgentContextIntegrationTest {
 
 	@Autowired

@@ -120,7 +120,7 @@ def briefing_notes(
         notes.append("The core marks this host as out of scope.")
     if tenants:
         notes.append(
-            "Tenant authentication data is sensitive: use it to understand which identity a "
+            "A tenant's session is sensitive: use it to understand which identity a "
             "request belongs to or to reproduce a finding, and mask tokens in any evidence."
         )
         idle = [

@@ -2,12 +2,11 @@ import { apiFetch } from "@/lib/fetcher";
 import type { Pageable } from "@/types/pagination";
 import { pageableToParams, type PageHolder } from "@/types/pagination";
 import type {
-  Authentication,
-  AuthenticationCreationRequest,
-  AuthenticationPatchRequest,
   TenantCreationRequest,
+  TenantCredentialsRequest,
   TenantDetailed,
   TenantPatchRequest,
+  TenantSessionRequest,
   TenantSummary,
 } from "@/types/domain";
 
@@ -26,18 +25,16 @@ export const tenantsApi = {
   delete: (id: number) =>
     apiFetch<void>(`${BASE}/${id}`, { method: "DELETE", responseType: "void" }),
 
-  // Authentication subresource
-  getAuth: (tenantId: number) =>
-    apiFetch<Authentication>(`${BASE}/${tenantId}/authentication`),
-  createAuth: (tenantId: number, req: AuthenticationCreationRequest) =>
-    apiFetch<void>(`${BASE}/${tenantId}/authentication`, {
-      method: "POST",
+  // Credentials and session: each is replaced as a whole, there is no delete
+  putCredentials: (tenantId: number, req: TenantCredentialsRequest) =>
+    apiFetch<void>(`${BASE}/${tenantId}/credentials`, {
+      method: "PUT",
       body: req,
       responseType: "void",
     }),
-  patchAuth: (tenantId: number, req: AuthenticationPatchRequest) =>
-    apiFetch<void>(`${BASE}/${tenantId}/authentication`, {
-      method: "PATCH",
+  putSession: (tenantId: number, req: TenantSessionRequest) =>
+    apiFetch<void>(`${BASE}/${tenantId}/session`, {
+      method: "PUT",
       body: req,
       responseType: "void",
     }),

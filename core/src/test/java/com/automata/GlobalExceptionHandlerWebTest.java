@@ -51,7 +51,7 @@ class GlobalExceptionHandlerWebTest {
 
 		@GetMapping("/status")
 		String status() {
-			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Authentication not found for this tenant");
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Credentials not found");
 		}
 
 		@GetMapping("/integrity")
@@ -169,7 +169,7 @@ class GlobalExceptionHandlerWebTest {
 	@Test
 	void aResponseStatusExceptionKeepsItsReason() throws Exception {
 		mvc.perform(get("/probe/status")).andExpect(status().isNotFound())
-				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string("Authentication not found for this tenant"));
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string("Credentials not found"));
 	}
 
 	@Test

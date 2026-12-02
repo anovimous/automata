@@ -34,12 +34,13 @@ import com.automata.job.domain.model.enums.TargetType;
 import com.automata.job.domain.valueobject.HostData;
 import com.automata.job.domain.valueobject.HttpJobQueueMetadata;
 import com.automata.job.domain.valueobject.JobDetailsFileContainer;
+import com.automata.job.domain.valueobject.WorkerAuth;
+import com.automata.job.domain.valueobject.WorkerAuthData;
 import com.automata.job.domain.valueobject.WorkerWordlist;
 import com.automata.job.domain.valueobject.RequestData;
 import com.automata.job.infra.JobDataJsonLinesWriter;
-import com.automata.tenant.authentication.AuthNameValuePair;
-import com.automata.tenant.authentication.StaticAuthData;
-import com.automata.tenant.authentication.StaticData;
+import com.automata.tenant.AuthNameValuePair;
+import com.automata.tenant.TenantSession;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -98,11 +99,13 @@ class WorkerPayloadContractTest {
 	}
 
 	@Test
-	void detailsFileOfAJobWithAuthentication() throws IOException {
-		StaticData data = StaticData.builder().headers(List.of(new AuthNameValuePair("Authorization", "Bearer token")))
-				.cookies(List.of(new AuthNameValuePair("session", "abc"))).build();
-		StaticAuthData auth = new StaticAuthData(data, Instant.parse("2026-10-20T10:00:00Z"),
-				Instant.parse("2026-10-20T09:00:00Z"));
+	void detailsFileOfAJobWithASession() throws IOException {
+		TenantSession session = TenantSession.builder()
+				.headers(List.of(new AuthNameValuePair("Authorization", "Bearer token")))
+				.cookies(List.of(new AuthNameValuePair("session", "abc")))
+				.lifeTimeInSeconds(Instant.parse("2026-10-20T10:00:00Z"))
+				.populatedAt(Instant.parse("2026-10-20T09:00:00Z")).build();
+		WorkerAuth auth = WorkerAuthData.of(session);
 		JobDetailsFileContainer container = details().jobId(42L).routineKey("fuzz").rate(50)
 				.verbosity(ResultsVerbosity.NORMAL).wordlists(List.of(new WorkerWordlist(7L, "common",
 						"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", 1234L)))
@@ -117,7 +120,7 @@ class WorkerPayloadContractTest {
 	}
 
 	@Test
-	void detailsFileOfAJobWithoutAuthenticationHasANullAuth() throws IOException {
+	void detailsFileOfAJobWithoutASessionHasANullAuth() throws IOException {
 		JobDetailsFileContainer container = details().jobId(43L).routineKey("masser").rate(10)
 				.verbosity(ResultsVerbosity.SUMMARIZED).wordlists(List.of())
 				.targetType(TargetType.HOST).genericConfig(GenericConfig.of(List.of()))

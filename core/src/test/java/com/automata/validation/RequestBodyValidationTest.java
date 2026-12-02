@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import java.util.List;
 import java.util.stream.Stream;
@@ -46,7 +47,6 @@ import com.automata.routine.RoutineController;
 import com.automata.routine.RoutineService;
 import com.automata.tenant.TenantController;
 import com.automata.tenant.TenantService;
-import com.automata.tenant.authentication.AuthenticationService;
 import com.automata.testsupport.Mvc;
 import com.automata.vulnerability.VulnerabilityController;
 import com.automata.vulnerability.VulnerabilityService;
@@ -71,7 +71,6 @@ class RequestBodyValidationTest {
 	private final BurpAdapterService burpAdapter = mock(BurpAdapterService.class);
 	private final AiRequestIngestionService aiIngestion = mock(AiRequestIngestionService.class);
 	private final TenantService tenantService = mock(TenantService.class);
-	private final AuthenticationService authenticationService = mock(AuthenticationService.class);
 	private final HttpJobCreationService creationService = mock(HttpJobCreationService.class);
 	private final HttpJobQueryService queryService = mock(HttpJobQueryService.class);
 	private final HttpJobStateService stateService = mock(HttpJobStateService.class);
@@ -85,7 +84,7 @@ class RequestBodyValidationTest {
 				new RoutineController(routineService, Mvc.mapper()), new ComparatorController(comparatorService),
 				new ModifierController(modifierService), new RequestController(requestService, equalityService, responseService),
 				new RequestBurpIntegrationController(burpAdapter), new AiRequestIngestionController(aiIngestion),
-				new TenantController(tenantService, authenticationService),
+				new TenantController(tenantService),
 				new HttpJobController(creationService, queryService, stateService),
 				new HttpJobIntegrationController(queryService, stateService)).build();
 	}
@@ -114,7 +113,6 @@ class RequestBodyValidationTest {
 						"{\"host\":\" \",\"scope\":\"FQDN\",\"hostRateLimit\":1,\"shortRateLimit\":1,\"longRateLimit\":0,\"programId\":1}", "host must not be blank"),
 				r("a tenant without anything", "/api/tenants", "{}", "name must not be blank", "email must not be blank", "hostId must not be null"),
 				r("a tenant with a blank email", "/api/tenants", "{\"name\":\"a\",\"email\":\"\",\"hostId\":1}", "email must not be blank"),
-				r("an authentication without data", "/api/tenants/1/authentication", "{}", "authData must not be null"),
 				r("a finding without anything", "/api/findings", "{}", "requestId must not be null", "vulnerabilityId must not be null",
 						"status must not be null", "evidence must not be blank", "createdBy must not be null"),
 				r("a finding with a blank evidence", "/api/findings",
@@ -177,8 +175,29 @@ class RequestBodyValidationTest {
 			assertTrue(message.contains(violation), rejected.name() + ": '" + message + "' should contain '" + violation + "'");
 
 		verifyNoInteractions(vulnerabilityService, programService, hostService, findingService, contextService, routineService, comparatorService,
-				modifierService, requestService, equalityService, responseService, burpAdapter, aiIngestion, tenantService, authenticationService,
+				modifierService, requestService, equalityService, responseService, burpAdapter, aiIngestion, tenantService,
 				creationService, stateService);
+	}
+
+	static Stream<Arguments> rejectedPutBodies() {
+		return Stream.of(r("credentials without anything", "/api/tenants/1/credentials", "{}", "password must not be blank"),
+				r("credentials with a blank password", "/api/tenants/1/credentials", "{\"password\":\"  \",\"totpSeed\":\"s\"}",
+						"password must not be blank"),
+				r("a session without anything", "/api/tenants/1/session", "{}", "populatedAt must not be null"));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("rejectedPutBodies")
+	void aPutBodyWithoutItsRequiredFieldsIsRefusedWithAMessageThatNamesThem(Rejected rejected) throws Exception {
+		var result = mvc.perform(put(rejected.url()).contentType(MediaType.APPLICATION_JSON).content(rejected.body())).andReturn()
+				.getResponse();
+		String message = result.getContentAsString();
+
+		assertEquals(400, result.getStatus(), rejected.name() + ": " + message);
+		for (String violation : rejected.violations())
+			assertTrue(message.contains(violation), rejected.name() + ": '" + message + "' should contain '" + violation + "'");
+
+		verifyNoInteractions(tenantService);
 	}
 
 	@Test
