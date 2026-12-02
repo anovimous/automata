@@ -46,6 +46,9 @@ the client sends; `page` and `size` are always sent (clamped).
 | `list_resolved_targets` | `GET base/resolved-requests` | | 200 list |
 | `get_host` | `GET base/host` | | 200 |
 | `list_tenants` | `GET base/tenants` | | 200 list |
+| `create_intel` | `POST base/intel` | | 201 + Location |
+| `list_intel` | `GET base/intel` | paging | 200 page |
+| `list_other_contexts_intel` | `GET base/intel/other-contexts` | paging | 200 page |
 | `create_hypothesis` | `POST base/hypotheses` | | 201 + Location |
 | `list_hypotheses` | `GET base/hypotheses` | `status`, `complexity`, `vulnerabilityId`, `parent`, `locked`, paging | 200 page |
 | `get_hypothesis` | `GET base/hypotheses/{id}` | | 200 |
@@ -98,6 +101,8 @@ of 0.5 s then 1 s. POST and PATCH are never retried.
 | `ResolvedTarget` | `context.ResolvedTarget` | `resolved_targets` |
 | `HostDetailedResponse` | `context.HostDetailed` | `host_detailed` |
 | `AgentContextTenantResponse` | `tenants.AgentContextTenant` | `context_tenants` |
+| `IntelResponse` | `intel.Intel` | `intel_page` |
+| `AgentIntelCreationRequest` (sent) | `intel.IntelCreation` | `intel_creation` |
 | `HypothesisSummaryResponse` | `hypotheses.HypothesisSummary` | `hypothesis_summary_page` |
 | `HypothesisDetailedResponse` | `hypotheses.HypothesisDetailed` | `hypothesis_detailed` |
 | `HypothesisEventResponse` | `hypotheses.HypothesisEvent` | `hypothesis_events_page` |

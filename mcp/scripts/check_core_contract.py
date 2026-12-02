@@ -34,6 +34,7 @@ from automata_mcp.core.models.enums import (
     FindingStatus,
     HumanVerdict,
     HypothesisStatus,
+    IntelIssuer,
     JobState,
 )
 from automata_mcp.core.models.findings import AiFindingCreation, FindingPatch
@@ -42,6 +43,7 @@ from automata_mcp.core.models.hypotheses import (
     HypothesisPatch,
     HypothesisStatusChange,
 )
+from automata_mcp.core.models.intel import IntelCreation
 from automata_mcp.core.models.jobs import AiJobCreation
 from automata_mcp.core.models.reference import WordlistCreation
 from automata_mcp.core.models.requests import AiRequestAddition
@@ -72,6 +74,11 @@ SAMPLE_CALLS: dict[str, Invoke] = {
     "list_resolved_targets": lambda c: c.list_resolved_targets(CONTEXT),
     "get_host": lambda c: c.get_host(CONTEXT),
     "get_login_guide": lambda c: c.get_login_guide(CONTEXT),
+    "create_intel": lambda c: c.create_intel(
+        CONTEXT, IntelCreation(content="c", issuer=IntelIssuer.HUNTER)
+    ),
+    "list_intel": lambda c: c.list_intel(CONTEXT),
+    "list_other_contexts_intel": lambda c: c.list_other_contexts_intel(CONTEXT),
     "create_hypothesis": lambda c: c.create_hypothesis(
         CONTEXT,
         HypothesisCreation(thesis="t", request_ids=[ID], vulnerability_ids=[ID], actor="HUNTER"),

@@ -108,7 +108,7 @@ def multipart_parts(request: httpx.Request) -> dict[str, tuple[str | None, str |
     return parts
 
 
-# The 50 tools of the plan.
+# The 53 tools of the plan.
 ALL_TOOLS = frozenset(
     [
         "get_context_briefing",
@@ -118,6 +118,9 @@ ALL_TOOLS = frozenset(
         "list_tenants",
         "get_tenant_credentials",
         "get_login_guide",
+        "add_intel",
+        "list_intel",
+        "list_other_contexts_intel",
         "create_hypothesis",
         "list_hypotheses",
         "get_hypothesis",

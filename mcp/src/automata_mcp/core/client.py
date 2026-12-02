@@ -48,6 +48,7 @@ from automata_mcp.core.models.hypotheses import (
     HypothesisStatusChange,
     HypothesisSummary,
 )
+from automata_mcp.core.models.intel import Intel, IntelCreation
 from automata_mcp.core.models.jobs import (
     AiJobCreation,
     AiResult,
@@ -566,6 +567,28 @@ class CoreClient:
             "POST",
             f"{self._context(context_uuid)}/hypotheses/{hypothesis_id}/status",
             json_body=change.to_payload(),
+        )
+
+    # ------------------------------------------------------------------ intel
+
+    async def create_intel(self, context_uuid: UUID, intel: IntelCreation) -> int:
+        response = await self._send(
+            "POST", f"{self._context(context_uuid)}/intel", json_body=intel.to_payload()
+        )
+        return id_from_location(response)
+
+    async def list_intel(
+        self, context_uuid: UUID, *, page: int = 0, size: int = DEFAULT_PAGE_SIZE
+    ) -> Page[Intel]:
+        return await self._get_page(
+            f"{self._context(context_uuid)}/intel", Intel, page_params(page, size)
+        )
+
+    async def list_other_contexts_intel(
+        self, context_uuid: UUID, *, page: int = 0, size: int = DEFAULT_PAGE_SIZE
+    ) -> Page[Intel]:
+        return await self._get_page(
+            f"{self._context(context_uuid)}/intel/other-contexts", Intel, page_params(page, size)
         )
 
     # ------------------------------------------------------------------ export and ingestion
