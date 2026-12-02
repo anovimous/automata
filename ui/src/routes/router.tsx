@@ -26,6 +26,8 @@ import { JobsListRoute } from "./jobs/list";
 import { JobDetailRoute } from "./jobs/detail";
 import { FindingsListRoute, type FindingsSearch } from "./findings/list";
 import { FindingDetailRoute } from "./findings/detail";
+import { HypothesesListRoute, type HypothesesSearch } from "./hypotheses/list";
+import { HypothesisDetailRoute } from "./hypotheses/detail";
 import { AgentContextsListRoute } from "./agentcontexts/list";
 import { AgentContextDetailRoute } from "./agentcontexts/detail";
 import { RoutinesListRoute } from "./routines/list";
@@ -309,6 +311,30 @@ const findingDetailRoute = createRoute({
   component: FindingDetailRoute,
 });
 
+// ----- Hypotheses -----
+const hypothesesListRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/hypotheses",
+  validateSearch: (s: Record<string, unknown>): HypothesesSearch => ({
+    page: s.page ? Number(s.page) : undefined,
+    size: s.size ? Number(s.size) : undefined,
+    contextId: s.contextId ? Number(s.contextId) : undefined,
+    status: typeof s.status === "string" ? s.status : undefined,
+    complexity: typeof s.complexity === "string" ? s.complexity : undefined,
+    locked: typeof s.locked === "string" ? s.locked : s.locked === true ? "true" : s.locked === false ? "false" : undefined,
+    create: s.create === true || s.create === "true" ? true : undefined,
+  }),
+  component: HypothesesListRoute,
+});
+
+const hypothesisDetailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/hypotheses/$hypothesisId",
+  parseParams: (p) => ({ hypothesisId: Number(p.hypothesisId) }),
+  stringifyParams: (p) => ({ hypothesisId: String(p.hypothesisId) }),
+  component: HypothesisDetailRoute,
+});
+
 // ----- Agent contexts -----
 const agentContextsListRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -427,6 +453,8 @@ const routeTree = rootRoute.addChildren([
   jobDetailRoute,
   findingsListRoute,
   findingDetailRoute,
+  hypothesesListRoute,
+  hypothesisDetailRoute,
   agentContextsListRoute,
   agentContextDetailRoute,
   routinesListRoute,

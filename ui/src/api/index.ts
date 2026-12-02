@@ -8,5 +8,6 @@ export { routinesApi } from "./routines";
 export { vulnerabilitiesApi } from "./vulnerabilities";
 export { comparatorsApi, modifiersApi, wordlistsApi } from "./other";
 export { findingsApi } from "./findings";
+export { hypothesesApi } from "./hypotheses";
 export { agentContextsApi } from "./agentContexts";
 export { exportApi } from "./export";
