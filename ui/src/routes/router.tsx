@@ -295,6 +295,12 @@ const findingsListRoute = createRoute({
     hostId: s.hostId ? Number(s.hostId) : undefined,
     requestId: s.requestId ? Number(s.requestId) : undefined,
     jobId: s.jobId ? Number(s.jobId) : undefined,
+    hypothesisId: s.hypothesisId ? Number(s.hypothesisId) : undefined,
+    vulnerabilityId: s.vulnerabilityId ? Number(s.vulnerabilityId) : undefined,
+    minSeverity:
+      s.minSeverity !== undefined && s.minSeverity !== "" && !Number.isNaN(Number(s.minSeverity))
+        ? Number(s.minSeverity)
+        : undefined,
     status: typeof s.status === "string" ? s.status : undefined,
     verdict: typeof s.verdict === "string" ? s.verdict : undefined,
     createdBy: typeof s.createdBy === "string" ? s.createdBy : undefined,

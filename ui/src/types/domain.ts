@@ -683,9 +683,10 @@ export interface HttpJobFilter {
 // -----------------------------------------------------------------------------
 export interface FindingSummary {
   id: number;
-  requestId?: number | null;
-  hostId?: number | null;
-  vulnerabilityId?: number | null;
+  requestIds: number[];
+  hostId: number;
+  hypothesisId?: number | null;
+  vulnerabilityId: number;
   severity: number;
   status: FindingStatus;
   confidence: number;
@@ -694,42 +695,89 @@ export interface FindingSummary {
   creationDate?: string | null;
 }
 
-export interface FindingDetailed extends FindingSummary {
-  jobId?: number | null;
-  evidence?: string | null;
-  pocReproductionSteps?: string | null;
+export interface FindingDetailed {
+  id: number;
+  creationDate?: string | null;
+  requestIds: number[];
+  hostId: number;
+  jobIds: number[];
+  /** Caido request ids: numbers of a tool outside Automata, not links. */
+  caidoRequestIds?: number[] | null;
+  hypothesisId?: number | null;
+  vulnerabilityId: number;
+  severity: number;
+  /** CVSS 4.0 vector, at most 255 characters. */
+  severityVector?: string | null;
+  status: FindingStatus;
+  confidence: number;
+  evidence: string;
+  /** At most 2,000 characters. */
+  impact: string;
   aiDescription?: string | null;
+  preconditions?: string[] | null;
+  reproductionSteps: string[];
+  /** At most 2,000 characters. */
+  finderReasoning?: string | null;
+  stateChanging: boolean;
+  createdBy: FindingCreator;
+  humanVerdict?: HumanVerdict | null;
   humanComment?: string | null;
   reviewedAt?: string | null;
 }
 
 export interface FindingCreationRequest {
-  requestId: number;
-  jobId?: number;
+  requestIds?: number[];
+  jobIds?: number[];
+  caidoRequestIds?: number[];
+  hypothesisId?: number;
+  /** Required, never derived from a request. */
+  hostId: number;
   vulnerabilityId: number;
   /** CVSS, 0-10. */
   severity: number;
+  severityVector?: string;
   status: FindingStatus;
   /** 0-10. */
   confidence: number;
   evidence: string;
-  /** Required when `status` is CONFIRMED. */
-  pocReproductionSteps?: string;
+  /** Required, at most 2,000 characters. */
+  impact: string;
+  preconditions?: string[];
+  /** Required for every finding: a non-empty list of non-blank steps. */
+  reproductionSteps: string[];
+  finderReasoning?: string;
+  stateChanging?: boolean;
   createdBy: FindingCreator;
   aiDescription?: string;
 }
 
+/**
+ * A field left out stays as it is; a nullable scalar is cleared with its `setXNull` flag; a list that is sent
+ * replaces the whole list. The host never changes.
+ */
 export interface FindingPatchRequest {
   severity?: number;
   status?: FindingStatus;
   confidence?: number;
   evidence?: string;
-  pocReproductionSteps?: string;
-  setPocReproductionStepsNull?: boolean;
+  impact?: string;
+  severityVector?: string;
+  setSeverityVectorNull?: boolean;
   aiDescription?: string;
   setAiDescriptionNull?: boolean;
+  finderReasoning?: string;
+  setFinderReasoningNull?: boolean;
+  stateChanging?: boolean;
+  hypothesisId?: number;
+  setHypothesisNull?: boolean;
+  requestIds?: number[];
+  jobIds?: number[];
+  caidoRequestIds?: number[];
+  preconditions?: string[];
+  reproductionSteps?: string[];
 }
 
+/** Only the verdict, the comment and the time: the review never changes the status. */
 export interface FindingReviewRequest {
   verdict: HumanVerdict;
   comment?: string;
@@ -739,9 +787,13 @@ export interface FindingFilter {
   hostId?: number;
   requestId?: number;
   jobId?: number;
+  hypothesisId?: number;
+  vulnerabilityId?: number;
   status?: FindingStatus;
   humanVerdict?: HumanVerdict;
   createdBy?: FindingCreator;
+  /** Severity at least this value. */
+  minSeverity?: number;
 }
 
 // -----------------------------------------------------------------------------

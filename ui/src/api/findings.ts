@@ -18,9 +18,12 @@ function filterToParams(f: FindingFilter | undefined): Record<string, string | n
     hostId: f.hostId,
     requestId: f.requestId,
     jobId: f.jobId,
+    hypothesisId: f.hypothesisId,
+    vulnerabilityId: f.vulnerabilityId,
     status: f.status,
     humanVerdict: f.humanVerdict,
     createdBy: f.createdBy,
+    minSeverity: f.minSeverity,
   };
 }
 

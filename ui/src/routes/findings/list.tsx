@@ -2,11 +2,13 @@ import * as React from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Plus, X } from "lucide-react";
 import { useFindings } from "@/hooks/useFindings";
+import { useVulnerabilities } from "@/hooks/useResources";
 import { useSetTopBar } from "@/components/layout/top-bar";
 import { PageContainer, PageHeader } from "@/components/layout/page";
 import { DataTable } from "@/components/data-table/data-table";
 import { Pagination } from "@/components/data-table/pagination";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
@@ -36,10 +38,14 @@ export interface FindingsSearch {
   hostId?: number;
   requestId?: number;
   jobId?: number;
+  hypothesisId?: number;
+  vulnerabilityId?: number;
+  /** Severity at least this value. */
+  minSeverity?: number;
   status?: string;
   verdict?: string;
   createdBy?: string;
-  /** Open the "report a finding" dialog (prefilled with requestId/jobId). */
+  /** Open the "report a finding" dialog (prefilled with hostId/requestId/jobId/hypothesisId). */
   create?: boolean;
 }
 
@@ -58,6 +64,9 @@ export function FindingsListRoute() {
     hostId: search.hostId,
     requestId: search.requestId,
     jobId: search.jobId,
+    hypothesisId: search.hypothesisId,
+    vulnerabilityId: search.vulnerabilityId,
+    minSeverity: search.minSeverity,
     status: (search.status as FindingStatus) || undefined,
     humanVerdict:
       search.verdict && search.verdict !== UNREVIEWED
@@ -65,6 +74,9 @@ export function FindingsListRoute() {
         : undefined,
     createdBy: (search.createdBy as FindingCreator) || undefined,
   };
+
+  const vulns = useVulnerabilities({ pageable: { page: 0, size: 200 } });
+  const vulnNames = new Map((vulns.data?.content ?? []).map((v) => [v.id, v.name]));
 
   const { data, isLoading } = useFindings(filter, {
     page,
@@ -82,7 +94,13 @@ export function FindingsListRoute() {
     navigate({ to: "/findings", search: { ...search, create: undefined, ...patch } as never });
   }
 
-  const hasScope = search.hostId || search.requestId || search.jobId;
+  const hasScope =
+    search.hostId ||
+    search.requestId ||
+    search.jobId ||
+    search.hypothesisId ||
+    search.vulnerabilityId ||
+    search.minSeverity !== undefined;
 
   return (
     <PageContainer>
@@ -126,9 +144,33 @@ export function FindingsListRoute() {
           ]}
           onChange={(v) => update({ createdBy: v, page: 0 })}
         />
+        <div className="flex items-center gap-1.5">
+          <span className="text-[11px] text-muted-foreground">Severity at least</span>
+          <Input
+            type="number"
+            min={0}
+            max={10}
+            step={0.1}
+            className="h-8 w-20"
+            value={search.minSeverity ?? ""}
+            onChange={(e) =>
+              update({
+                minSeverity: e.target.value === "" ? undefined : Number(e.target.value),
+                page: 0,
+              })
+            }
+          />
+        </div>
         {search.hostId && <ScopeChip label={`Host #${search.hostId}`} onClear={() => update({ hostId: undefined, page: 0 })} />}
         {search.requestId && <ScopeChip label={`Request #${search.requestId}`} onClear={() => update({ requestId: undefined, page: 0 })} />}
         {search.jobId && <ScopeChip label={`Job #${search.jobId}`} onClear={() => update({ jobId: undefined, page: 0 })} />}
+        {search.hypothesisId && <ScopeChip label={`Hypothesis #${search.hypothesisId}`} onClear={() => update({ hypothesisId: undefined, page: 0 })} />}
+        {search.vulnerabilityId && (
+          <ScopeChip
+            label={vulnNames.get(search.vulnerabilityId) ?? `Vulnerability #${search.vulnerabilityId}`}
+            onClear={() => update({ vulnerabilityId: undefined, page: 0 })}
+          />
+        )}
         {(search.status || search.verdict || search.createdBy || hasScope) && (
           <Button
             variant="ghost"
@@ -164,6 +206,22 @@ export function FindingsListRoute() {
               ),
             },
             {
+              key: "vulnerability",
+              header: "Vulnerability",
+              cell: (r) => (
+                <span className="text-sm">
+                  {vulnNames.get(r.vulnerabilityId) ?? `#${r.vulnerabilityId}`}
+                </span>
+              ),
+            },
+            {
+              key: "host",
+              header: "Host",
+              cell: (r) => (
+                <span className="font-mono text-xs text-muted-foreground">#{r.hostId}</span>
+              ),
+            },
+            {
               key: "severity",
               header: "Severity",
               cell: (r) => <SeverityPill severity={r.severity} />,
@@ -174,25 +232,6 @@ export function FindingsListRoute() {
               cell: (r) => <FindingStatusPill status={r.status} />,
             },
             {
-              key: "confidence",
-              header: "Confidence",
-              align: "right",
-              cell: (r) => (
-                <span className="font-mono tabular-nums text-muted-foreground">
-                  {r.confidence.toFixed(1)}
-                </span>
-              ),
-            },
-            {
-              key: "request",
-              header: "Request",
-              cell: (r) => (
-                <span className="font-mono text-xs text-muted-foreground">
-                  {r.requestId ? `#${r.requestId}` : "—"}
-                </span>
-              ),
-            },
-            {
               key: "creator",
               header: "By",
               cell: (r) => <CreatorPill creator={r.createdBy} />,
@@ -201,6 +240,23 @@ export function FindingsListRoute() {
               key: "verdict",
               header: "Review",
               cell: (r) => <VerdictPill verdict={r.humanVerdict} />,
+            },
+            {
+              key: "hypothesis",
+              header: "Hypothesis",
+              cell: (r) =>
+                r.hypothesisId ? (
+                  <Link
+                    to="/hypotheses/$hypothesisId"
+                    params={{ hypothesisId: r.hypothesisId }}
+                    className="font-mono text-xs hover:underline"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    #{r.hypothesisId}
+                  </Link>
+                ) : (
+                  <span className="text-muted-foreground">—</span>
+                ),
             },
             {
               key: "created",
@@ -226,8 +282,10 @@ export function FindingsListRoute() {
           setCreateOpen(o);
           if (!o && search.create) update({});
         }}
+        initialHostId={search.hostId}
         initialRequestId={search.requestId}
         initialJobId={search.jobId}
+        initialHypothesisId={search.hypothesisId}
         onCreated={(id) => {
           if (id) navigate({ to: "/findings/$findingId", params: { findingId: id } });
         }}
