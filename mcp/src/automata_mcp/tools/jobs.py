@@ -116,6 +116,10 @@ def register(mcp: MCPServer[AppState]) -> None:
             dict[str, Any] | None,
             Field(description="Settings of the routine, as its configSchema (get_routine) says."),
         ] = None,
+        hypothesis_id: Annotated[
+            int | None,
+            Field(description="The hypothesis this job tests, one of your context's hypotheses."),
+        ] = None,
     ) -> dict[str, Any]:
         """Creates a job: one test of one target request with one routine. The job starts as a
         DRAFT; nothing runs until it is approved and you queue it (queue_job).
@@ -156,6 +160,7 @@ def register(mcp: MCPServer[AppState]) -> None:
                 verbosity=verbosity,
                 priority=priority,
                 custom_config=custom_config,
+                hypothesis_id=hypothesis_id,
             )
 
     @mcp.tool(annotations=READ_ONLY)
@@ -163,20 +168,38 @@ def register(mcp: MCPServer[AppState]) -> None:
         context_uuid: ContextUuid,
         ctx: Context[AppState, Any],
         states: States = None,
+        hypothesis_id: Annotated[
+            int | None,
+            Field(description="Only the jobs that test this hypothesis of your context."),
+        ] = None,
+        awaiting_ai_result: Annotated[
+            bool | None,
+            Field(
+                description="true: only your jobs that ended and still have no result summary: "
+                "read their results and call set_job_ai_result."
+            ),
+        ] = None,
         page: PageNumber = 0,
         size: JobsPageSize = 20,
     ) -> dict[str, Any]:
         """Lists the AI jobs of your context, newest first, with their state, routine, rate,
-        priority, `approved`, `terminal` and `waitingForAction`.
+        priority, `approved`, `terminal`, `waitingForAction` and the `hypothesisId` they test.
 
         Only the jobs created through this context by the AI are listed (use list_request_jobs
         for the history of one request, which also shows jobs of other contexts and of users).
-        Filter with `states`, for example FINISHED and FAILED to find jobs whose result you have
-        not read. Results are paged: `nextPage` says which page to ask for next.
+        Filter with `states`, with `hypothesis_id` for the jobs of one hypothesis, and with
+        `awaiting_ai_result` true to find, when you resume a session, the jobs that ended and
+        whose result you have not read and recorded yet (they have no `aiResult`). Results are
+        paged: `nextPage` says which page to ask for next.
         """
         state = get_state(ctx)
         result = await state.core.list_jobs(
-            parse_context_uuid(context_uuid), states=states, page=page, size=size
+            parse_context_uuid(context_uuid),
+            states=states,
+            hypothesis_id=hypothesis_id,
+            awaiting_ai_result=awaiting_ai_result,
+            page=page,
+            size=size,
         )
         return page_output(result, "jobs")
 

@@ -69,6 +69,7 @@ async def create_job(
     verbosity: str | None,
     priority: int | None,
     custom_config: dict[str, Any] | None,
+    hypothesis_id: int | None = None,
 ) -> dict[str, Any]:
     """Create the job (the core enforces every rule) and report what was created."""
     creation = AiJobCreation.model_validate(
@@ -82,6 +83,7 @@ async def create_job(
             "verbosity": verbosity,
             "priority": priority,
             "customConfig": expand_raw_request_text(custom_config),
+            "hypothesisId": hypothesis_id,
         }
     )
     job_id = await core.create_job(context_uuid, creation)

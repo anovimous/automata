@@ -138,6 +138,17 @@ async def test_create_posts_the_job_and_reports_what_was_created(
     }
 
 
+async def test_create_sends_the_hypothesis_when_given(
+    client: CoreClient, core: respx.MockRouter, load_fixture: Callable[[str], Any]
+) -> None:
+    post = core.post(f"{CP}/jobs").respond(201, headers={"Location": f"{CP}/jobs/31"})
+    core.get(f"{CP}/jobs/31").respond(200, json=sample(load_fixture, approved=True))
+
+    await create(client, hypothesis_id=12)
+
+    assert json.loads(post.calls.last.request.content)["hypothesisId"] == 12
+
+
 async def test_create_converts_raw_request_text_and_calls_nothing_else(
     client: CoreClient, core: respx.MockRouter, load_fixture: Callable[[str], Any]
 ) -> None:

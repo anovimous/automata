@@ -206,7 +206,7 @@ Tool modules only declare tools (`@mcp.tool`) and delegate to `services/` and `c
 | get_response_raw | `GET .../requests/{rid}/response/raw` | | 200 `RawResponseDto` |
 | get_response_body | `GET .../requests/{rid}/response/body/stream` | | 200 bytes |
 | create_job | `POST /api/agent-contexts/uuid/{uuid}/jobs` | body `AiJobCreationRequest` | 201, `Location: /api/agent-contexts/uuid/{uuid}/jobs/{jid}`, empty body |
-| list_jobs | `GET .../uuid/{uuid}/jobs` | `states` (comma list of JobState), `page`, `size` | 200 page of `HttpJobSummaryResponseDto` (always only this context's AI jobs, newest first) |
+| list_jobs | `GET .../uuid/{uuid}/jobs` | `states` (comma list of JobState), `hypothesisId`, `awaitingAiResult` (true: AI jobs that ended and have no `aiResult`), `page`, `size` | 200 page of `HttpJobSummaryResponseDto` (always only this context's AI jobs, newest first) |
 | get_job | `GET .../jobs/{jid}` | | 200 `HttpJobResponseDto` |
 | get_job_result | `GET .../jobs/{jid}/result` | | 200 bytes with the routine's content type (`application/json` or `text/plain`); 409 if the job has not ended; 404 if no result |
 | queue_job | `POST .../jobs/{jid}/queue` | | 204 |
@@ -327,7 +327,7 @@ Base config: `ConfigDict(extra="ignore", populate_by_name=True, alias_generator=
 - `HttpJobSummaryResponseDto{id, creationDate, scope, currentState, priority, rate, routineId, routineKey, createdBy, approved, terminal, waitingForAction}`
 - `RequestJobSummaryResponseDto{id, creationDate, scope, currentState, priority, rate, routineKey, approved, terminal, waitingForAction, origin}` and `RequestJobResponseDto{jobId, currentState, requestedState?, verbosity, priority, rate, customConfig(json)?, routineKey, failureMessage?, failureCategory?, aiDescription?, aiResult?, approved, terminal, waitingForAction, origin}` (job history of a request). `origin` is `THIS_CONTEXT | OTHER_CONTEXT | USER`; these DTOs carry no context id/uuid, no program, no target selector and no `genericConfig`/`configFileStatus`. Wide jobs are never listed (no per-request link).
 - `HttpJobResponseDto{jobId, httpJobScope, currentState, requestedState?, verbosity, priority, rate, targetSelector{selectorType, selector(json)}, genericConfig{matchAndReplace: list[{targetType (HEADER), rule (ADD|REPLACE|DELETE), targetKey, value}]}, customConfig(json)?, program{id, name}, routine{id, key}, failureMessage?, failureCategory?, configFileStatus, configFileFailure?, aiDescription?, aiResult?, createdBy, approved, terminal, waitingForAction, agentContextUuid?}`
-- `AiJobCreationRequest` (body of `create_job`): `{requestId, aiDescription, routineId, duration?, wordlistsIds: list[int] (required, may be empty), rate?, verbosity?, priority?, customConfig?}` — note the field is `wordlistsIds`. The context uuid is in the path.
+- `AiJobCreationRequest` (body of `create_job`): `{requestId, aiDescription, routineId, duration?, wordlistsIds: list[int] (required, may be empty), rate?, verbosity?, priority?, customConfig?, hypothesisId? (a hypothesis of the context)}` — note the field is `wordlistsIds`. The context uuid is in the path.
 
 **Reference data**
 - `RoutineSummaryResponseDto{id, creationDate, key, isAvailableAtConsumer, wordlistRequired, allowedTargets: list[TargetCardinalityPair]}` (no `description` nor `usageDescriptionForAgent`)
@@ -427,7 +427,7 @@ All require the request to be in the context (404 otherwise: say "not found or n
 
 ### 8.4 Job tools (`tools/jobs.py`)
 
-**`create_job(context_uuid, request_id, routine_id, ai_description, wordlist_ids, duration=None, rate=None, verbosity=None, priority=None, custom_config=None)`** — row 98.
+**`create_job(context_uuid, request_id, routine_id, ai_description, wordlist_ids, duration=None, rate=None, verbosity=None, priority=None, custom_config=None, hypothesis_id=None)`** — row 98.
 - The server checks nothing itself except the argument types and `rawRequestText` (when `custom_config` has a `rawRequestText` string and no `rawRequestBase64`, it is replaced by `rawRequestBase64 = base64(normalize_raw_message(rawRequestText))`, section 9.4: format translation only). It does **not** fetch the context or the routine, and it does not validate the config. The core enforces every rule and its message is shown:
   - the request is a resolved target of the context (404), job-eligible and of the context's host (422);
   - `routine_id` is allowed in the context (400), the routine is available at the worker and allows `SINGLE_REQUEST` targets (400);
@@ -440,7 +440,7 @@ All require the request to be in the context (404 otherwise: say "not found or n
 - Core errors to translate: 404 "Request not found in the agent context" → "that request is not one of your targets; call list_targets"; 404 "Wordlist not found: [..]" → "those wordlist ids do not exist; call list_wordlists"; 422 → "target is not job-eligible (its body is not empty/JSON/FORM) or belongs to another host"; every 400 → show the core's message.
 - Description guidance: how to choose duration/rate (a given `rate` is at least 1 and is refused above the host limit, the limit of the duration, the program limit or the context `maxRate`, without one the job gets the context `defaultJobRate` lowered to those limits; a host with a limit of 0 refuses every job), that `wordlist_ids` must exist and that a routine with `wordlistRequired` is meant to run with one (read it in `get_routine`; the core does not enforce it), that `custom_config` shapes are per routine (read the routine's `configSchema` via `get_routine`), that the job is created as a DRAFT, that the job always runs as the request's own tenant.
 
-**`list_jobs(context_uuid, states=None, page=0, size=20)`** — row 99. `states: list[JobState]|None`. Returns compact summaries and paging info.
+**`list_jobs(context_uuid, states=None, hypothesis_id=None, awaiting_ai_result=None, page=0, size=20)`** — row 99. `states: list[JobState]|None`. `hypothesis_id` lists the jobs of one hypothesis; `awaiting_ai_result=true` lists the jobs that ended and still have no `aiResult` (so a resumed session finds the results it has still to read and record with `set_job_ai_result`). Returns compact summaries (with `hypothesisId`) and paging info. `create_job` takes an optional `hypothesis_id`.
 
 **`get_job(context_uuid, job_id)`** — row 100. Returns the full job as the core gives it, including `terminal`, `waitingForAction` and, after a failure, `failureMessage` and `failureCategory` (all set by the core; the server derives nothing). The description explains the lifecycle (section 9.3) and the failure categories (section 17.C) so the agent can read `currentState`, `approved`, `configFileStatus` and the category.
 

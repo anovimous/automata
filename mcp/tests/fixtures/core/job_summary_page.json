@@ -12,7 +12,8 @@
       "createdBy": "AI",
       "approved": false,
       "terminal": false,
-      "waitingForAction": true
+      "waitingForAction": true,
+      "hypothesisId": 12
     },
     {
       "id": 30,
