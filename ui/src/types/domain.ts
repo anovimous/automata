@@ -156,7 +156,7 @@ export interface PatchHostRequest {
 }
 
 // -----------------------------------------------------------------------------
-// Tenants & static authentication
+// Tenants, their credentials and their session
 // -----------------------------------------------------------------------------
 export interface TenantDetailed {
   id: number;
@@ -164,6 +164,9 @@ export interface TenantDetailed {
   name: string;
   email?: string | null;
   hostId: number;
+  // what logs the account in and what its jobs send, shown as stored (null when not set)
+  credentials?: TenantCredentials | null;
+  session?: TenantSession | null;
 }
 
 export interface TenantSummary {
@@ -188,31 +191,28 @@ export interface AuthNameValuePair {
   value: string;
 }
 
-export interface StaticData {
+export interface TenantCredentials {
+  password: string;
+  totpSeed?: string | null;
+}
+
+export type TenantCredentialsRequest = TenantCredentials;
+
+// The session is flat. lifeTimeInSeconds is an ISO-8601 instant despite its name.
+export interface TenantSession {
   headers?: AuthNameValuePair[] | null;
   cookies?: AuthNameValuePair[] | null;
   queryParameters?: AuthNameValuePair[] | null;
-}
-
-export interface StaticAuthData {
-  data?: StaticData | null;
   lifeTimeInSeconds?: string | null;
-  populatedAt?: string | null;
+  populatedAt: string;
 }
 
-export interface Authentication {
-  id: number;
-  creationDate?: string | null;
-  authData?: StaticAuthData | null;
-  tenantId: number;
-}
-
-export interface AuthenticationCreationRequest {
-  authData?: StaticAuthData;
-}
-
-export interface AuthenticationPatchRequest {
-  authData?: StaticAuthData;
+export interface TenantSessionRequest {
+  headers: AuthNameValuePair[];
+  cookies: AuthNameValuePair[];
+  queryParameters: AuthNameValuePair[];
+  lifeTimeInSeconds?: string;
+  populatedAt: string;
 }
 
 // -----------------------------------------------------------------------------

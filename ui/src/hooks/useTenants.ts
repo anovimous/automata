@@ -3,10 +3,10 @@ import { tenantsApi } from "@/api";
 import { recordActivity } from "@/lib/activity";
 import type { Pageable } from "@/types/pagination";
 import type {
-  AuthenticationCreationRequest,
-  AuthenticationPatchRequest,
   TenantCreationRequest,
+  TenantCredentialsRequest,
   TenantPatchRequest,
+  TenantSessionRequest,
 } from "@/types/domain";
 
 export const tenantsKeys = {
@@ -14,7 +14,6 @@ export const tenantsKeys = {
   list: (hostId: number, pageable?: Pageable) =>
     ["tenants", "list", { hostId, pageable }] as const,
   detail: (id: number) => ["tenants", "detail", id] as const,
-  auth: (tenantId: number) => ["tenants", "auth", tenantId] as const,
 };
 
 export function useTenants(hostId: number | null | undefined, pageable?: Pageable) {
@@ -89,16 +88,7 @@ export function useDeleteTenant() {
   });
 }
 
-export function useAuth(tenantId: number | null | undefined) {
-  return useQuery({
-    enabled: tenantId !== null && tenantId !== undefined,
-    queryKey: tenantsKeys.auth(tenantId ?? -1),
-    queryFn: () => tenantsApi.getAuth(tenantId as number),
-    retry: false,
-  });
-}
-
-export function useCreateAuth() {
+export function usePutCredentials() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -106,14 +96,14 @@ export function useCreateAuth() {
       req,
     }: {
       tenantId: number;
-      req: AuthenticationCreationRequest;
+      req: TenantCredentialsRequest;
       hostId?: number;
       programId?: number;
-    }) => tenantsApi.createAuth(tenantId, req),
+    }) => tenantsApi.putCredentials(tenantId, req),
     onSuccess: (_, vars) => {
-      qc.invalidateQueries({ queryKey: tenantsKeys.auth(vars.tenantId) });
+      qc.invalidateQueries({ queryKey: tenantsKeys.detail(vars.tenantId) });
       recordActivity({
-        kind: "create-auth",
+        kind: "set-tenant-credentials",
         hostId: vars.hostId,
         programId: vars.programId,
       });
@@ -121,7 +111,7 @@ export function useCreateAuth() {
   });
 }
 
-export function usePatchAuth() {
+export function usePutSession() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -129,14 +119,14 @@ export function usePatchAuth() {
       req,
     }: {
       tenantId: number;
-      req: AuthenticationPatchRequest;
+      req: TenantSessionRequest;
       hostId?: number;
       programId?: number;
-    }) => tenantsApi.patchAuth(tenantId, req),
+    }) => tenantsApi.putSession(tenantId, req),
     onSuccess: (_, vars) => {
-      qc.invalidateQueries({ queryKey: tenantsKeys.auth(vars.tenantId) });
+      qc.invalidateQueries({ queryKey: tenantsKeys.detail(vars.tenantId) });
       recordActivity({
-        kind: "patch-auth",
+        kind: "set-tenant-session",
         hostId: vars.hostId,
         programId: vars.programId,
       });

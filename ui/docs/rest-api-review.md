@@ -17,7 +17,8 @@ backend DTO records one to one, the clients are in `src/api`.
 | `GET/POST /api/hosts`, `GET/PATCH /api/hosts/{id}` | Hosts of a program (and a global search in the command palette), host page, create host (all three rate limits required), edit host (scope, rate limits, description, technologies, notes; the name is read-only) |
 | `DELETE /api/hosts/{id}` | hidden (not implemented, 501) |
 | `/api/tenants`, `/api/tenants/{id}` | Tenants of a host, tenant page |
-| `/api/tenants/{id}/authentication` (GET/POST/PATCH) | Tenant page, static auth editor (an authentication is only replaced; it goes away with its tenant, there is no delete route) |
+| `PUT /api/tenants/{id}/credentials` | Tenant page, Credentials card (password and TOTP seed, shown in clear; replaced as a whole, no delete route) |
+| `PUT /api/tenants/{id}/session` | Tenant page, Session card (tables of headers, cookies and query parameters, the populated and valid-until times; replaced as a whole, no delete route). `GET /api/tenants/{id}` returns both |
 | `/api/vulnerabilities` (`query`, `parentVulnId`) | Vulnerabilities list (search) and page (children, parent) |
 | `/api/routines` | Routines list / create (description, usage description for the agent (up to 5000 characters, shown only on the routine page) and allowed targets required, result content type, config schema, needs-a-wordlist), routine page |
 | `DELETE /api/routines/{id}` | hidden (not implemented, 501) |
@@ -132,7 +133,7 @@ Verified in the code. The frontend works around the ones marked (UI).
 
 ### 3.3 Contract oddities
 
-1. `StaticAuthData.lifeTimeInSeconds` is an `Instant` (a point in time), not seconds. The UI sends
+1. `TenantSession.lifeTimeInSeconds` is an `Instant` (a point in time), not seconds. The UI sends
    an ISO timestamp and labels it "Valid until".
 2. `POST /api/programs` binds the JPA entity `Program` as the request body; the out-of-scope
    vulnerabilities cannot be set on create, and `id` / `insertionDate` are accepted from the client.
