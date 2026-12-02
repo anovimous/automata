@@ -13,6 +13,7 @@ import {
   Triangle,
   ShieldAlert,
   Bot,
+  Lightbulb,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -33,6 +34,7 @@ const NAV: NavItem[][] = [
   ],
   [
     { to: "/findings", label: "Findings", icon: ShieldAlert, matchPrefix: "/findings" },
+    { to: "/hypotheses", label: "Hypotheses", icon: Lightbulb, matchPrefix: "/hypotheses" },
     { to: "/agent-contexts", label: "Agent contexts", icon: Bot, matchPrefix: "/agent-contexts" },
   ],
   [

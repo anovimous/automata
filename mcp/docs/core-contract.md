@@ -46,6 +46,12 @@ the client sends; `page` and `size` are always sent (clamped).
 | `list_resolved_targets` | `GET base/resolved-requests` | | 200 list |
 | `get_host` | `GET base/host` | | 200 |
 | `list_tenants` | `GET base/tenants` | | 200 list |
+| `create_hypothesis` | `POST base/hypotheses` | | 201 + Location |
+| `list_hypotheses` | `GET base/hypotheses` | `status`, `complexity`, `vulnerabilityId`, `parent`, `locked`, paging | 200 page |
+| `get_hypothesis` | `GET base/hypotheses/{id}` | | 200 |
+| `list_hypothesis_events` | `GET base/hypotheses/{id}/events` | paging | 200 page |
+| `patch_hypothesis` | `PATCH base/hypotheses/{id}` | | 204 |
+| `change_hypothesis_status` | `POST base/hypotheses/{id}/status` | | 204 |
 | `get_login_guide` | `GET base/login-guide` | | 200 |
 | `get_tenant_credentials` | `GET base/tenants/{tid}/credentials` | | 200 |
 | `set_tenant_session` | `PUT base/tenants/{tid}/session` | | 204 |
@@ -92,6 +98,11 @@ of 0.5 s then 1 s. POST and PATCH are never retried.
 | `ResolvedTarget` | `context.ResolvedTarget` | `resolved_targets` |
 | `HostDetailedResponse` | `context.HostDetailed` | `host_detailed` |
 | `AgentContextTenantResponse` | `tenants.AgentContextTenant` | `context_tenants` |
+| `HypothesisSummaryResponse` | `hypotheses.HypothesisSummary` | `hypothesis_summary_page` |
+| `HypothesisDetailedResponse` | `hypotheses.HypothesisDetailed` | `hypothesis_detailed` |
+| `HypothesisEventResponse` | `hypotheses.HypothesisEvent` | `hypothesis_events_page` |
+| `AgentHypothesisCreationRequest` (sent) | `hypotheses.HypothesisCreation` | `hypothesis_creation` |
+| `AgentHypothesisStatusRequest` (sent) | `hypotheses.HypothesisStatusChange` | `hypothesis_status` |
 | `AgentLoginGuideResponse` | `context.LoginGuide` | `login_guide` |
 | `TenantCredentials` | `tenants.TenantCredentials` | `tenant_credentials` |
 | `TenantSessionRequest` (sent) | `tenants.TenantSessionPayload` | `tenant_session` |

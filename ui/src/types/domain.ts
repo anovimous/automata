@@ -833,3 +833,115 @@ export interface ResolvedTarget {
   sourceItemType: AgentContextItemType;
   sourceEqualitySetId?: number | null;
 }
+
+// -----------------------------------------------------------------------------
+// Hypotheses (one test idea of an agent context)
+// -----------------------------------------------------------------------------
+export type HypothesisStatus =
+  | "OPEN"
+  | "IN_TEST"
+  | "PARKED"
+  | "ABANDONED"
+  | "KILLED"
+  | "CONCLUDED";
+
+export type ParkReason = "MODEL_REFUSAL" | "STRATEGIST" | "HUMAN" | "WAITING_TICKET" | "OTHER";
+
+export type HypothesisComplexity = "SIMPLE" | "COMPLEX" | "EXTREME";
+
+export type HypothesisEventKind =
+  | "CREATED"
+  | "STATUS_CHANGED"
+  | "LOCKED"
+  | "UNLOCKED"
+  | "NEXT_STEP_CHANGED"
+  | "BUDGET_CHANGED";
+
+export interface HypothesisSummary {
+  id: number;
+  contextId: number;
+  thesis: string;
+  status: HypothesisStatus;
+  parkReason?: ParkReason | null;
+  complexity: HypothesisComplexity;
+  locked: boolean;
+  requestIds: number[];
+  vulnerabilityIds: number[];
+  parentId?: number | null;
+  nextStep?: string | null;
+  impact?: number | null;
+  likelihood?: number | null;
+  novelty?: number | null;
+  cost?: number | null;
+  toolCallBudget: number;
+  toolCallsUsed: number;
+  creationDate?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface HypothesisDetailed extends HypothesisSummary {
+  childIds: number[];
+  observation?: string | null;
+  conclusion?: string | null;
+  reason?: string | null;
+  creatorType?: "AGENT" | "HUMAN" | null;
+  creatorLabel?: string | null;
+}
+
+export interface HypothesisEvent {
+  id: number;
+  createdAt?: string | null;
+  actorType: "AGENT" | "HUMAN" | "SYSTEM";
+  actorLabel?: string | null;
+  kind: HypothesisEventKind;
+  fromValue?: string | null;
+  toValue?: string | null;
+  parkReason?: ParkReason | null;
+  reason?: string | null;
+}
+
+export interface HypothesisFilter {
+  contextId?: number;
+  hostId?: number;
+  status?: HypothesisStatus[];
+  complexity?: HypothesisComplexity;
+  vulnerabilityId?: number;
+  parent?: number;
+  locked?: boolean;
+}
+
+export interface HypothesisCreationRequest {
+  contextId: number;
+  thesis: string;
+  requestIds: number[];
+  vulnerabilityIds: number[];
+  parentId?: number;
+  nextStep?: string;
+  impact?: number;
+  likelihood?: number;
+  novelty?: number;
+  cost?: number;
+  toolCallBudget?: number;
+}
+
+// The human never writes the observation or the count of tool calls used
+export interface HypothesisPatchRequest {
+  nextStep?: string;
+  setNextStepNull?: boolean;
+  impact?: number;
+  setImpactNull?: boolean;
+  likelihood?: number;
+  setLikelihoodNull?: boolean;
+  novelty?: number;
+  setNoveltyNull?: boolean;
+  cost?: number;
+  setCostNull?: boolean;
+  toolCallBudget?: number;
+}
+
+export interface HypothesisStatusRequest {
+  status: HypothesisStatus;
+  parkReason?: ParkReason;
+  conclusion?: string;
+  reason?: string;
+}

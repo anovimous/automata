@@ -70,6 +70,8 @@ class AgentContextServiceTest {
 	com.automata.job.repository.HttpJobRepository jobRepo;
 	@Mock
 	com.automata.finding.FindingRepository findingRepo;
+	@Mock
+	com.automata.hypothesis.HypothesisRepository hypothesisRepo;
 
 	@InjectMocks
 	AgentContextService service;
@@ -567,6 +569,20 @@ class AgentContextServiceTest {
 				.assertThrows(com.automata.common.exception.InUseException.class, () -> service.deleteContext(1L));
 
 		org.junit.jupiter.api.Assertions.assertEquals("Agent context 1 cannot be deleted: it is still used by 1 finding", e.getMessage());
+		verify(contextRepo, never()).delete(any());
+	}
+
+	@Test
+	void deleteContextIsRefusedWhileHypothesesReferAndNamesThem() {
+		contextToDelete();
+		when(hypothesisRepo.countByAgentContextId(1L)).thenReturn(2L);
+		when(findingRepo.countByAgentContextId(1L)).thenReturn(1L);
+
+		com.automata.common.exception.InUseException e = org.junit.jupiter.api.Assertions
+				.assertThrows(com.automata.common.exception.InUseException.class, () -> service.deleteContext(1L));
+
+		org.junit.jupiter.api.Assertions.assertEquals("Agent context 1 cannot be deleted: it is still used by 1 finding and 2 hypotheses",
+				e.getMessage());
 		verify(contextRepo, never()).delete(any());
 	}
 

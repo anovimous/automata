@@ -4,9 +4,9 @@
 -- The foreign keys already covered by a primary key or unique constraint are left out.
 -- No query depends on them: they can be dropped without changing any behavior.
 
-CREATE INDEX idx_agent_context_host_id ON agent_context (host_id);
 CREATE INDEX idx_agent_context_allowed_routines_agent_context_id ON agent_context_allowed_routines (agent_context_id);
 CREATE INDEX idx_agent_context_allowed_routines_allowed_routines_id ON agent_context_allowed_routines (allowed_routines_id);
+CREATE INDEX idx_agent_context_host_id ON agent_context (host_id);
 CREATE INDEX idx_agent_context_item_context_id ON agent_context_item (context_id);
 CREATE INDEX idx_agent_context_item_equality_set_id ON agent_context_item (equality_set_id);
 CREATE INDEX idx_agent_context_item_request_id ON agent_context_item (request_id);
@@ -33,17 +33,24 @@ CREATE INDEX idx_http_job_target_host_id ON http_job (target_host_id);
 CREATE INDEX idx_http_job_tenant_id ON http_job (tenant_id);
 CREATE INDEX idx_http_job_wordlists_http_job_id ON http_job_wordlists (http_job_id);
 CREATE INDEX idx_http_job_wordlists_wordlists_id ON http_job_wordlists (wordlists_id);
+CREATE INDEX idx_hypothesis_agent_context_id ON hypothesis (agent_context_id);
+CREATE INDEX idx_hypothesis_event_hypothesis_id ON hypothesis_event (hypothesis_id);
+CREATE INDEX idx_hypothesis_parent_id ON hypothesis (parent_id);
+CREATE INDEX idx_hypothesis_requests_hypothesis_id ON hypothesis_requests (hypothesis_id);
+CREATE INDEX idx_hypothesis_requests_requests_id ON hypothesis_requests (requests_id);
+CREATE INDEX idx_hypothesis_vulnerabilities_hypothesis_id ON hypothesis_vulnerabilities (hypothesis_id);
+CREATE INDEX idx_hypothesis_vulnerabilities_vulnerabilities_id ON hypothesis_vulnerabilities (vulnerabilities_id);
 CREATE INDEX idx_narrow_job_target_request_job_id ON narrow_job_target_request (job_id);
 CREATE INDEX idx_narrow_job_target_request_target_request_id ON narrow_job_target_request (target_request_id);
 CREATE INDEX idx_path_variable_request_id ON path_variable (request_id);
 CREATE INDEX idx_program_out_of_scope_vulns_out_of_scope_vulns_id ON program_out_of_scope_vulns (out_of_scope_vulns_id);
 CREATE INDEX idx_query_parameter_request_id ON query_parameter (request_id);
-CREATE INDEX idx_request_host_id ON request (host_id);
-CREATE INDEX idx_request_program_id ON request (program_id);
-CREATE INDEX idx_request_tenant_id ON request (tenant_id);
 CREATE INDEX idx_request_equality_relation_request_id ON request_equality_relation (request_id);
 CREATE INDEX idx_request_equality_relation_set_id ON request_equality_relation (set_id);
 CREATE INDEX idx_request_equality_set_equalization_id ON request_equality_set (equalization_id);
+CREATE INDEX idx_request_host_id ON request (host_id);
+CREATE INDEX idx_request_program_id ON request (program_id);
+CREATE INDEX idx_request_tenant_id ON request (tenant_id);
 CREATE INDEX idx_response_body_property_host_id ON response_body_property (host_id);
 CREATE INDEX idx_response_body_property_response_id ON response_body_property (response_id);
 CREATE INDEX idx_routine_vulnerability_id ON routine (vulnerability_id);

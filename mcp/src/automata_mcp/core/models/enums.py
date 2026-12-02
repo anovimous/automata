@@ -165,3 +165,26 @@ class SelectorType(CoreEnum):
     SINGLE_REQUEST = "SINGLE_REQUEST"
     MULTIPLE_HOSTS = "MULTIPLE_HOSTS"
     MULTIPLE_REQUESTS = "MULTIPLE_REQUESTS"
+
+
+class HypothesisStatus(CoreEnum):
+    OPEN = "OPEN"
+    IN_TEST = "IN_TEST"
+    PARKED = "PARKED"
+    ABANDONED = "ABANDONED"
+    KILLED = "KILLED"
+    CONCLUDED = "CONCLUDED"
+
+
+class ParkReason(CoreEnum):
+    MODEL_REFUSAL = "MODEL_REFUSAL"
+    STRATEGIST = "STRATEGIST"
+    HUMAN = "HUMAN"
+    WAITING_TICKET = "WAITING_TICKET"
+    OTHER = "OTHER"
+
+
+class Complexity(CoreEnum):
+    SIMPLE = "SIMPLE"
+    COMPLEX = "COMPLEX"
+    EXTREME = "EXTREME"

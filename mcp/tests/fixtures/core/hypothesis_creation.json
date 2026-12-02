@@ -1,0 +1,14 @@
+{
+  "thesis": "The invoice id is not checked against the caller",
+  "requestIds": [
+    7
+  ],
+  "vulnerabilityIds": [
+    12
+  ],
+  "parentId": 5,
+  "nextStep": "Fetch invoice 4 as tenant B",
+  "impact": 0.8,
+  "toolCallBudget": 150,
+  "actor": "HUNTER"
+}

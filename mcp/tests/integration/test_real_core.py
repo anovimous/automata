@@ -142,6 +142,65 @@ async def test_the_login_guide_of_the_host_is_read_through_the_context(
     assert guide == body
 
 
+async def test_a_hypothesis_goes_through_its_life(real_agent: Agent, seed: Seed) -> None:
+    created = await ok(
+        real_agent,
+        seed,
+        "create_hypothesis",
+        thesis="The order id is not checked against the caller",
+        request_ids=[seed.request_id],
+        vulnerability_ids=[seed.vulnerability_id],
+        actor="HUNTER",
+        impact=0.7,
+    )
+    hypothesis_id = created["hypothesisId"]
+
+    claimed = await ok(
+        real_agent, seed, "claim_hypothesis", hypothesis_id=hypothesis_id, actor="HUNTER"
+    )
+    updated = await ok(
+        real_agent,
+        seed,
+        "update_hypothesis",
+        hypothesis_id=hypothesis_id,
+        actor="HUNTER",
+        observation="tenant B read order 4",
+        tool_calls_used=3,
+    )
+    parked = await ok(
+        real_agent,
+        seed,
+        "park_hypothesis",
+        hypothesis_id=hypothesis_id,
+        actor="HUNTER",
+        park_reason="WAITING_TICKET",
+        reason="needs approval to POST",
+    )
+    refused = await call(
+        real_agent,
+        seed,
+        "conclude_hypothesis",
+        hypothesis_id=hypothesis_id,
+        actor="HUNTER",
+        reason="done",
+    )
+    listed = await ok(real_agent, seed, "list_hypotheses", status=["PARKED"])
+    events = await ok(real_agent, seed, "list_hypothesis_events", hypothesis_id=hypothesis_id)
+
+    assert claimed["status"] == "IN_TEST"
+    assert updated["observation"] == "tenant B read order 4"
+    assert updated["toolCallsUsed"] == 3
+    assert parked["status"] == "PARKED"
+    assert parked["parkReason"] == "WAITING_TICKET"
+    assert parked["complexity"] == "SIMPLE"
+    assert refused.is_error
+    assert "Cannot move a hypothesis from PARKED to CONCLUDED" in text_of(refused)
+    assert hypothesis_id in [h["id"] for h in listed["hypotheses"]]
+    kinds = [event["kind"] for event in events["events"]]
+    assert kinds == ["STATUS_CHANGED", "STATUS_CHANGED", "CREATED"]
+    assert events["events"][0]["parkReason"] == "WAITING_TICKET"
+
+
 async def test_an_unknown_context_is_refused_with_the_guidance(real_agent: Agent) -> None:
     result = await real_agent.call_tool("get_context", {"context_uuid": str(uuid.uuid4())})
 

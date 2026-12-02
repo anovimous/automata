@@ -20,6 +20,17 @@ IMPLEMENTED: frozenset[str] = frozenset(
         # tenant credentials and session
         "get_tenant_credentials",
         "get_login_guide",
+        # hypotheses
+        "create_hypothesis",
+        "list_hypotheses",
+        "get_hypothesis",
+        "list_hypothesis_events",
+        "update_hypothesis",
+        "claim_hypothesis",
+        "release_hypothesis",
+        "conclude_hypothesis",
+        "park_hypothesis",
+        "kill_hypothesis",
         "set_tenant_session",
         # phase 3: reference tools
         "list_routines",
@@ -63,8 +74,8 @@ IMPLEMENTED: frozenset[str] = frozenset(
 )
 
 
-def test_the_plan_has_40_tools() -> None:
-    assert len(ALL_TOOLS) == 40
+def test_the_plan_has_50_tools() -> None:
+    assert len(ALL_TOOLS) == 50
 
 
 def test_implemented_tools_are_tools_of_the_plan() -> None:
@@ -111,4 +122,9 @@ def test_tool_names_are_snake_case_verbs(name: str) -> None:
         "wait",
         "export",
         "add",
+        "claim",
+        "release",
+        "conclude",
+        "park",
+        "kill",
     }

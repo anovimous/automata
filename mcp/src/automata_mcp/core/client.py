@@ -26,12 +26,27 @@ from automata_mcp.core.models.context import (
     LoginGuide,
     ResolvedTarget,
 )
-from automata_mcp.core.models.enums import FindingCreator, FindingStatus, HumanVerdict, JobState
+from automata_mcp.core.models.enums import (
+    Complexity,
+    FindingCreator,
+    FindingStatus,
+    HumanVerdict,
+    HypothesisStatus,
+    JobState,
+)
 from automata_mcp.core.models.findings import (
     AgentFindingDetailed,
     AgentFindingSummary,
     AiFindingCreation,
     FindingPatch,
+)
+from automata_mcp.core.models.hypotheses import (
+    HypothesisCreation,
+    HypothesisDetailed,
+    HypothesisEvent,
+    HypothesisPatch,
+    HypothesisStatusChange,
+    HypothesisSummary,
 )
 from automata_mcp.core.models.jobs import (
     AiJobCreation,
@@ -480,6 +495,77 @@ class CoreClient:
             "PATCH",
             f"{self._context(context_uuid)}/findings/{finding_id}",
             json_body=patch.to_payload(),
+        )
+
+    # ------------------------------------------------------------------ hypotheses
+
+    async def create_hypothesis(self, context_uuid: UUID, hypothesis: HypothesisCreation) -> int:
+        response = await self._send(
+            "POST",
+            f"{self._context(context_uuid)}/hypotheses",
+            json_body=hypothesis.to_payload(),
+        )
+        return id_from_location(response)
+
+    async def list_hypotheses(
+        self,
+        context_uuid: UUID,
+        *,
+        statuses: Sequence[HypothesisStatus | str] | None = None,
+        complexity: Complexity | None = None,
+        vulnerability_id: int | None = None,
+        parent_id: int | None = None,
+        locked: bool | None = None,
+        page: int = 0,
+        size: int = DEFAULT_PAGE_SIZE,
+    ) -> Page[HypothesisSummary]:
+        params = {
+            "status": ",".join(str(status) for status in statuses) if statuses else None,
+            "complexity": None if complexity is None else str(complexity),
+            "vulnerabilityId": vulnerability_id,
+            "parent": parent_id,
+            "locked": None if locked is None else str(locked).lower(),
+            **page_params(page, size),
+        }
+        return await self._get_page(
+            f"{self._context(context_uuid)}/hypotheses", HypothesisSummary, params
+        )
+
+    async def get_hypothesis(self, context_uuid: UUID, hypothesis_id: int) -> HypothesisDetailed:
+        return await self._get_model(
+            f"{self._context(context_uuid)}/hypotheses/{hypothesis_id}", HypothesisDetailed
+        )
+
+    async def list_hypothesis_events(
+        self,
+        context_uuid: UUID,
+        hypothesis_id: int,
+        *,
+        page: int = 0,
+        size: int = DEFAULT_PAGE_SIZE,
+    ) -> Page[HypothesisEvent]:
+        return await self._get_page(
+            f"{self._context(context_uuid)}/hypotheses/{hypothesis_id}/events",
+            HypothesisEvent,
+            page_params(page, size),
+        )
+
+    async def patch_hypothesis(
+        self, context_uuid: UUID, hypothesis_id: int, patch: HypothesisPatch
+    ) -> None:
+        await self._send(
+            "PATCH",
+            f"{self._context(context_uuid)}/hypotheses/{hypothesis_id}",
+            json_body=patch.to_payload(),
+        )
+
+    async def change_hypothesis_status(
+        self, context_uuid: UUID, hypothesis_id: int, change: HypothesisStatusChange
+    ) -> None:
+        await self._send(
+            "POST",
+            f"{self._context(context_uuid)}/hypotheses/{hypothesis_id}/status",
+            json_body=change.to_payload(),
         )
 
     # ------------------------------------------------------------------ export and ingestion

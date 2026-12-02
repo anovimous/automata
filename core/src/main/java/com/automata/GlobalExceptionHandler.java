@@ -27,6 +27,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import com.automata.common.exception.AlreadyExistsException;
 import com.automata.common.exception.InUseException;
 import com.automata.finding.common.exception.InvalidFindingStateException;
+import com.automata.hypothesis.common.exception.InvalidHypothesisStateException;
 import com.automata.host.common.exception.HostInUseException;
 import com.automata.job.domain.exception.IneligibleJobTargetException;
 import com.automata.job.domain.exception.InvalidJobStateException;
@@ -59,6 +60,11 @@ public class GlobalExceptionHandler {
 
 	@ExceptionHandler(InvalidJobStateException.class)
 	public ResponseEntity<String> handleInvalidJobState(InvalidJobStateException ex) {
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
+	}
+
+	@ExceptionHandler(InvalidHypothesisStateException.class)
+	public ResponseEntity<String> handleInvalidHypothesisState(InvalidHypothesisStateException ex) {
 		return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
 	}
 

@@ -15,6 +15,8 @@ import {
 import { useHost } from "@/hooks/useHosts";
 import { useJobs } from "@/hooks/useJobs";
 import { useTenants } from "@/hooks/useTenants";
+import { useHypotheses } from "@/hooks/useHypotheses";
+import { HypothesisStatusPill } from "@/components/hypothesis/pills";
 import { useRoutines } from "@/hooks/useResources";
 import { useSetTopBar } from "@/components/layout/top-bar";
 import { PageContainer, PageHeader } from "@/components/layout/page";
@@ -60,6 +62,10 @@ export function AgentContextDetailRoute() {
     { agentContextId: contextId },
     { page: 0, size: 8, sort: ["creationDate,desc"] },
     { poll: false },
+  );
+  const hypothesesQ = useHypotheses(
+    { contextId },
+    { page: 0, size: 8, sort: ["creationDate,desc"] },
   );
   const patchMut = usePatchAgentContext();
   const deleteMut = useDeleteAgentContext();
@@ -590,6 +596,42 @@ export function AgentContextDetailRoute() {
                 ) : (
                   <div className="p-4 text-xs text-muted-foreground">
                     The requests the agent can see and create jobs on, after resolving the items.
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Hypotheses</CardTitle>
+                <Link to="/hypotheses" search={{ contextId }}>
+                  <Button variant="ghost" size="sm" className="text-xs">
+                    All ({hypothesesQ.data?.totalElements ?? 0})
+                  </Button>
+                </Link>
+              </CardHeader>
+              <CardContent className="p-0">
+                {hypothesesQ.data && hypothesesQ.data.content.length > 0 ? (
+                  <ul className="divide-y divide-border">
+                    {hypothesesQ.data.content.map((h) => (
+                      <li key={h.id}>
+                        <Link
+                          to="/hypotheses/$hypothesisId"
+                          params={{ hypothesisId: h.id }}
+                          className="flex items-center gap-3 px-4 py-2 hover:bg-accent/40 transition-colors text-sm"
+                        >
+                          <HypothesisStatusPill status={h.status} parkReason={h.parkReason} />
+                          <span className="flex-1 truncate">{h.thesis}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {relativeTime(h.creationDate)}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="p-4 text-xs text-muted-foreground">
+                    No hypothesis in this context yet.
                   </div>
                 )}
               </CardContent>

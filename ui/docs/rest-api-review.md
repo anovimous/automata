@@ -20,6 +20,12 @@ backend DTO records one to one, the clients are in `src/api`.
 | `/api/tenants`, `/api/tenants/{id}` | Tenants of a host, tenant page |
 | `PUT /api/tenants/{id}/credentials` | Tenant page, Credentials card (password and TOTP seed, shown in clear; replaced as a whole, no delete route) |
 | `PUT /api/tenants/{id}/session` | Tenant page, Session card (tables of headers, cookies and query parameters, the populated and valid-until times; replaced as a whole, no delete route). `GET /api/tenants/{id}` returns both |
+| `GET /api/hypotheses` (`contextId`, `hostId`, `status`, `complexity`, `vulnerabilityId`, `parent`, `locked`), `GET /api/hypotheses/{id}` | Hypotheses list (filters: context, status, complexity, lock; columns: thesis, context, status, complexity, classes, score parts, budget, next step) and page (thesis, links, parent and children, observation and conclusion read-only) |
+| `GET /api/hypotheses/{id}/events` | Hypothesis page, history |
+| `POST /api/hypotheses` | New hypothesis dialog (context, thesis, requests, classes, parent, next step, scores, budget) |
+| `PATCH /api/hypotheses/{id}` | Hypothesis page: next step, the four score parts, the tool call budget (never the observation, the usage, the thesis, the links or the parent) |
+| `POST /api/hypotheses/{id}/lock`, `/unlock` | Hypothesis page, lock toggle |
+| `POST /api/hypotheses/{id}/status` | Hypothesis page actions: claim, release, conclude, park, kill, abandon, reopen (a dialog asks for the reason, the park reason or the conclusion); the core's 409 is shown. The agent context page lists its hypotheses |
 | `/api/vulnerabilities` (`query`, `parentVulnId`) | Vulnerabilities list (search, key column) and page (children, parent; the key is shown read-only), create dialog with the required key (set at creation only) |
 | `/api/routines` | Routines list / create (description, usage description for the agent (up to 5000 characters, shown only on the routine page) and allowed targets required, result content type, config schema, needs-a-wordlist), routine page |
 | `DELETE /api/routines/{id}` | hidden (not implemented, 501) |
