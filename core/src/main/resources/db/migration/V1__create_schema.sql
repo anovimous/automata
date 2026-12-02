@@ -284,6 +284,7 @@ CREATE TABLE agent_context (
     max_rate integer NOT NULL,
     name varchar(255) NOT NULL,
     representative_strategy varchar(255) NOT NULL,
+    ticket_expiry_time integer,
     uuid uuid NOT NULL,
     host_id bigint NOT NULL,
     CONSTRAINT agent_context_pkey PRIMARY KEY (id),

@@ -21,7 +21,8 @@ def register(mcp: MCPServer[AppState]) -> None:
         recent jobs and findings in one call, with notes that explain the situation.
 
         Returns `context` (name, description, representativeStrategy, defaultAutoApproval,
-        defaults, maxRate, defaultJobRate), `host` (rate limits, technologies, notes), `targets`
+        defaults, maxRate, defaultJobRate, ticketExpiryTime), `host` (rate limits, technologies,
+        notes), `targets`
         (the requests you can create jobs on, each with its method, path and content type),
         `tenants` (the identities
         of the context with their session and the ids of their requests),
@@ -47,8 +48,9 @@ def register(mcp: MCPServer[AppState]) -> None:
     async def get_context(context_uuid: ContextUuid, ctx: Context[AppState, Any]) -> dict[str, Any]:
         """Returns the configuration of the context: its host id, representativeStrategy,
         defaultAutoApproval, the allowed routine ids, the tenant ids, the defaults for duration,
-        verbosity and priority, maxRate, defaultJobRate, and its `items` (the requests and
-        equality sets it is made of).
+        verbosity and priority, maxRate, defaultJobRate, `ticketExpiryTime` (hours a ticket of the
+        context waits before it expires; absent means tickets do not expire), and its `items`
+        (the requests and equality sets it is made of).
 
         Use it when you only need the configuration; get_context_briefing gives this and much
         more in one call. The defaults are what create_job falls back to when you leave

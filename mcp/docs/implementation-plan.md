@@ -286,7 +286,7 @@ Base config: `ConfigDict(extra="ignore", populate_by_name=True, alias_generator=
 **Paging:** `Page[T]{content: list[T], page, size, totalElements, totalPages, last}`.
 
 **Agent context**
-- `AgentContextDetailedResponse{id, uuid, name, description?, hostId, defaultAutoApproval: bool, representativeStrategy, allowedRoutineIds: list[int], tenantIds: list[int], defaultDuration?, defaultVerbosity?, defaultPriority?, maxRate, defaultJobRate, creationDate, items: list[{id, itemType, requestId?, equalitySetId?}]}`
+- `AgentContextDetailedResponse{id, uuid, name, description?, hostId, defaultAutoApproval: bool, representativeStrategy, allowedRoutineIds: list[int], tenantIds: list[int], defaultDuration?, defaultVerbosity?, defaultPriority?, maxRate, defaultJobRate, ticketExpiryTime? (hours a ticket of the context waits before it expires; absent: tickets do not expire), creationDate, items: list[{id, itemType, requestId?, equalitySetId?}]}`
 - `ResolvedTarget{requestId, automataJobEligible: bool, autoApproval: bool, sourceItemType, sourceEqualitySetId?}`
   - `automataJobEligible=false` means the request cannot be a job target (its body is neither empty nor JSON/FORM, e.g. multipart): test it by other means.
   - `autoApproval=true` means a job on it needs no human approval; `false` means a human must approve the draft.
@@ -345,7 +345,7 @@ Base config: `ConfigDict(extra="ignore", populate_by_name=True, alias_generator=
 
 **`get_context_briefing(context_uuid)`** — aggregate; start here.
 - Calls: get_context, get_host, list_targets, list_tenants, get_routine for each `allowedRoutineIds`, list_jobs (page 0, size 10), list_findings (size 5). Run concurrently with `asyncio.gather`; a failing optional part (findings, jobs) is reported as `{"error": "..."}` in its slot, not as a total failure.
-- Returns: `{context{uuid, name, description, representativeStrategy, defaultAutoApproval, defaults{duration, verbosity, priority}, maxRate, defaultJobRate}, host{...}, targets[...], tenants[...], allowedRoutines[{id, key, description, usageDescriptionForAgent, resultContentType, configSchema, wordlistRequired, isAvailableAtConsumer, allowedTargets}], recentJobs[...], recentFindings{total, items[...]}, notes[...]}`.
+- Returns: `{context{uuid, name, description, representativeStrategy, defaultAutoApproval, defaults{duration, verbosity, priority}, maxRate, defaultJobRate, ticketExpiryTime?}, host{...}, targets[...], tenants[...], allowedRoutines[{id, key, description, usageDescriptionForAgent, resultContentType, configSchema, wordlistRequired, isAvailableAtConsumer, allowedTargets}], recentJobs[...], recentFindings{total, items[...]}, notes[...]}`.
 - `notes` explains the situation: how many targets are not job-eligible, which need human approval, that a tenant's session is sensitive, the host rate limits (a limit of 0 closes the host to jobs), the context `maxRate` and `defaultJobRate`, which allowed routines have `wordlistRequired`, etc.
 - Description guidance: "Call this first in a session. It gives your targets, tenants, host, allowed routines and recent work in one call."
 

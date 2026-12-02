@@ -95,6 +95,14 @@ async def test_get_host_returns_the_rate_limits(
     assert "notes" not in data
 
 
+async def test_get_context_returns_the_ticket_expiry_time(
+    agent: Agent, known_context: respx.MockRouter
+) -> None:
+    result = await agent.call_tool("get_context", {"context_uuid": CTX})
+
+    assert (result.structured_content or {})["ticketExpiryTime"] == 48
+
+
 async def test_get_login_guide_returns_the_three_fields(
     agent: Agent, core_api: respx.MockRouter, load_fixture: Any
 ) -> None:

@@ -12,6 +12,6 @@ import jakarta.validation.constraints.NotNull;
 public record AgentContextCreationRequest(@NotBlank String name, String description, @NotNull Long hostId,
 		boolean defaultAutoApproval, @NotNull RepresentativeStrategy representativeStrategy, List<Long> allowedRoutineIds,
 		Duration defaultDuration, ResultsVerbosity defaultVerbosity, Integer defaultPriority, Integer maxRate,
-		Integer defaultJobRate, List<Long> tenantIds) {
+		Integer defaultJobRate, List<Long> tenantIds, Integer ticketExpiryTime) {
 
 }

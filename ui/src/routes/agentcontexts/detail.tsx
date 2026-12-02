@@ -79,6 +79,7 @@ export function AgentContextDetailRoute() {
   const [verbosity, setVerbosity] = React.useState(NONE);
   const [priority, setPriority] = React.useState("");
   const [maxRate, setMaxRate] = React.useState("");
+  const [ticketExpiry, setTicketExpiry] = React.useState("");
   const [defaultJobRate, setDefaultJobRate] = React.useState("");
   const [deleteOpen, setDeleteOpen] = React.useState(false);
 
@@ -97,6 +98,7 @@ export function AgentContextDetailRoute() {
       setVerbosity(ctx.defaultVerbosity ?? NONE);
       setPriority(ctx.defaultPriority?.toString() ?? "");
       setMaxRate(ctx.maxRate.toString());
+      setTicketExpiry(ctx.ticketExpiryTime != null ? String(ctx.ticketExpiryTime) : "");
       setDefaultJobRate(ctx.defaultJobRate.toString());
     }
   }, [ctx]);
@@ -150,6 +152,8 @@ export function AgentContextDetailRoute() {
           setDefaultPriorityNull: !priority && ctx.defaultPriority != null,
           maxRate: maxRate ? Number(maxRate) : undefined,
           defaultJobRate: defaultJobRate ? Number(defaultJobRate) : undefined,
+          ticketExpiryTime: ticketExpiry.trim() ? Number(ticketExpiry) : undefined,
+          setTicketExpiryTimeNull: !ticketExpiry.trim() && ctx.ticketExpiryTime != null,
         },
       }),
     );
@@ -352,6 +356,18 @@ export function AgentContextDetailRoute() {
                       value={defaultJobRate}
                       onChange={(e) => setDefaultJobRate(e.target.value)}
                     />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Ticket expiry (hours)</Label>
+                    <Input
+                      type="number"
+                      value={ticketExpiry}
+                      onChange={(e) => setTicketExpiry(e.target.value)}
+                      placeholder="no expiry"
+                    />
+                    <div className="text-[11px] text-muted-foreground">
+                      Empty: the tickets of this context do not expire.
+                    </div>
                   </div>
                   {defaultsProblem && (
                     <div className="col-span-2 text-[11px] text-destructive">

@@ -131,6 +131,15 @@ class AgentContextMapperTest {
 	}
 
 	@Test
+	void toDetailedResponseCarriesTheTicketExpiryTimeOrNull() {
+		AgentContext with = AgentContext.builder().id(1L).host(host(7L)).ticketExpiryTime(48).build();
+		AgentContext without = AgentContext.builder().id(2L).host(host(7L)).build();
+
+		assertEquals(48, AgentContextMapper.toDetailedResponse(with).ticketExpiryTime());
+		assertEquals(null, AgentContextMapper.toDetailedResponse(without).ticketExpiryTime());
+	}
+
+	@Test
 	void toDetailedResponseWithoutTenantsHasAnEmptyList() {
 		AgentContext ctx = AgentContext.builder().id(1L).host(host(7L)).build();
 
