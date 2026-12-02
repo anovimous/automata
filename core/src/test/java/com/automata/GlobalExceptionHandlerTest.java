@@ -40,6 +40,15 @@ class GlobalExceptionHandlerTest {
 	}
 
 	@Test
+	void invalidTicketStateMapsTo409() {
+		ResponseEntity<String> response = new GlobalExceptionHandler()
+				.handleInvalidTicketState(new com.automata.ticket.common.exception.InvalidTicketStateException("answered"));
+
+		assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+		assertEquals("answered", response.getBody());
+	}
+
+	@Test
 	void invalidHypothesisStateMapsTo409() {
 		com.automata.hypothesis.common.exception.InvalidHypothesisStateException ex = new com.automata.hypothesis.common.exception.InvalidHypothesisStateException(
 				"locked");

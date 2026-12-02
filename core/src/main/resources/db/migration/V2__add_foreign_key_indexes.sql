@@ -56,6 +56,12 @@ CREATE INDEX idx_response_body_property_host_id ON response_body_property (host_
 CREATE INDEX idx_response_body_property_response_id ON response_body_property (response_id);
 CREATE INDEX idx_routine_vulnerability_id ON routine (vulnerability_id);
 CREATE INDEX idx_tenant_host_id ON tenant (host_id);
+CREATE INDEX idx_ticket_agent_context_id ON ticket (agent_context_id);
+CREATE INDEX idx_ticket_hypothesis_id ON ticket (hypothesis_id);
+CREATE INDEX idx_ticket_requests_requests_id ON ticket_requests (requests_id);
+CREATE INDEX idx_ticket_requests_ticket_id ON ticket_requests (ticket_id);
+CREATE INDEX idx_ticket_status_expires_at ON ticket (status, expires_at);
+CREATE INDEX idx_ticket_tenant_id ON ticket (tenant_id);
 CREATE INDEX idx_vulnerability_parent_id ON vulnerability (parent_id);
 CREATE INDEX idx_wide_job_target_host_job_id ON wide_job_target_host (job_id);
 CREATE INDEX idx_wide_job_target_host_target_host_id ON wide_job_target_host (target_host_id);
