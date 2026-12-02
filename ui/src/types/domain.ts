@@ -797,6 +797,33 @@ export interface FindingFilter {
 }
 
 // -----------------------------------------------------------------------------
+// Intel (short facts about the target, owned by one agent context)
+// -----------------------------------------------------------------------------
+export type IntelIssuer =
+  | "JS_ANALYST"
+  | "TRAFFIC_EXTENDER"
+  | "REQUEST_COMPONENTS_EXTENDER"
+  | "HUNTER"
+  | "CLASS_AGENT"
+  | "LOGIN_AGENT"
+  | "HUMAN";
+
+/** Never carries the context: the route says whether it is the context's own. */
+export interface Intel {
+  id: number;
+  /** At most 250 characters. */
+  content: string;
+  issuer: IntelIssuer;
+  creationDate: string;
+}
+
+/** The issuer is set to HUMAN by the core. */
+export interface IntelCreationRequest {
+  contextId: number;
+  content: string;
+}
+
+// -----------------------------------------------------------------------------
 // Agent contexts (the human side: configure what an AI agent may work on)
 // -----------------------------------------------------------------------------
 export interface AgentContextItem {
