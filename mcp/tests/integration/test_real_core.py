@@ -11,7 +11,7 @@ import httpx
 import pytest
 from mcp.types import CallToolResult
 
-from conftest import CORE_URL, Seed, b64
+from conftest import CORE_URL, Seed, b64, letters
 from helpers import Agent
 
 pytestmark = pytest.mark.integration
@@ -202,7 +202,11 @@ async def test_the_requests_of_the_context_are_listed(real_agent: Agent, seed: S
 async def test_a_root_vulnerability_can_be_read(real_agent: Agent, seed: Seed) -> None:
     async with httpx.AsyncClient(base_url=CORE_URL, timeout=30) as core:
         created = await core.post(
-            "/api/vulnerabilities", json={"name": f"IT-root-{uuid.uuid4().hex[:8]}"}
+            "/api/vulnerabilities",
+            json={
+                "name": f"IT-root-{uuid.uuid4().hex[:8]}",
+                "key": f"it-root-{letters(uuid.uuid4().hex[:8])}",
+            },
         )
     root_id = int(created.headers["Location"].rsplit("/", 1)[-1])
 

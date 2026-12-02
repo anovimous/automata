@@ -315,7 +315,7 @@ Base config: `ConfigDict(extra="ignore", populate_by_name=True, alias_generator=
 **Reference data**
 - `RoutineSummaryResponseDto{id, creationDate, key, isAvailableAtConsumer, wordlistRequired, allowedTargets: list[TargetCardinalityPair]}` (no `description` nor `usageDescriptionForAgent`)
 - `RoutineDetailedResponseDto{id, creationDate, key, description, usageDescriptionForAgent (up to 5000 characters), updatedAt, isAvailableAtConsumer, wordlistRequired, allowedTargets, vulnerabilityId?, configSchema?(json), resultContentType}`
-- `VulnerabilitySummaryResponseDto{id, name}`; `VulnerabilityDetailedResponseDto{id, name, parentId?}`
+- `VulnerabilitySummaryResponseDto{id, key, name}`; `VulnerabilityDetailedResponseDto{id, key, name, parentId?}` (`key` is a slug of lower-case letters and hyphens, at most 50, unique, set at creation only by a person; the class agents of the hackbot are named `<key>-agent`; it is returned by `list_vulnerabilities` and `get_vulnerability`, which take no filter by key)
 - `WordlistSummaryResponseDto{id, name?, smallDescription, numberOfLines, sizeBytes}` (no `payloadContentDescription`); `WordlistDetailedResponseDto{id, name?, smallDescription (up to 500 characters), payloadContentDescription (up to 2000 characters), numberOfLines, sizeBytes, sha256}` (no path any more); `WordlistCreationRequest{name?, smallDescription, payloadContentDescription, vulnIds?: list[int]}` (both descriptions required, not blank) (the `metadata` part; `name` falls back to the file name)
 
 **Findings**

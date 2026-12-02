@@ -382,3 +382,11 @@ def test_to_output_gives_plain_strings_for_enums() -> None:
     )
 
     assert type(target.to_output()["sourceItemType"]) is str
+
+
+def test_a_vulnerability_key_is_kept_and_left_out_when_null() -> None:
+    with_key = VulnerabilityDetailed.model_validate({"id": 1, "key": "idor-bola", "name": "n"})
+    without = VulnerabilityDetailed.model_validate({"id": 1, "name": "n"})
+
+    assert with_key.to_output()["key"] == "idor-bola"
+    assert "key" not in without.to_output()

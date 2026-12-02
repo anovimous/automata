@@ -69,7 +69,7 @@ def register(mcp: MCPServer[AppState]) -> None:
         page: PageNumber = 0,
         size: PageSize = 30,
     ) -> dict[str, Any]:
-        """Lists the vulnerability classes of the core (id and name), optionally only the
+        """Lists the vulnerability classes of the core (id, `key` and name), optionally only the
         children of one class or those whose name contains a text.
 
         Use it to find the `vulnerability_id` that create_finding needs: pick the most specific
@@ -87,7 +87,8 @@ def register(mcp: MCPServer[AppState]) -> None:
         vulnerability_id: Annotated[int, Field(description="Id of the vulnerability class.")],
         ctx: Context[AppState, Any],
     ) -> dict[str, Any]:
-        """Returns one vulnerability class: its id, name and the id of its parent class (if any).
+        """Returns one vulnerability class: its id, `key` (a slug such as idor-bola), name and
+        the id of its parent class (if any).
 
         Use it to place a class in the hierarchy when choosing the `vulnerability_id` of a
         finding; list_vulnerabilities with `parent_id` lists its siblings or children.

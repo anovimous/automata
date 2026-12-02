@@ -35,11 +35,13 @@ class RoutineDetailed(CoreModel):
 
 class VulnerabilitySummary(CoreModel):
     id: int
+    key: str | None = None
     name: str
 
 
 class VulnerabilityDetailed(CoreModel):
     id: int
+    key: str | None = None
     name: str
     parent_id: int | None = None
 
