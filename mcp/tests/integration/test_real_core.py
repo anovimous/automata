@@ -521,6 +521,19 @@ async def test_retrying_the_preparation_of_a_draft_is_accepted_or_explained(
 # ---------------------------------------------------------------------------- findings
 
 
+def finding_arguments(seed: Seed, **extra: Any) -> dict[str, Any]:
+    return {
+        "host_id": seed.host_id,
+        "vulnerability_id": seed.vulnerability_id,
+        "severity": 7.5,
+        "confidence": 6.0,
+        "status": "SUGGESTED",
+        "evidence": "Tenant A could read tenant B",
+        "impact": "Any user reads any other user's data",
+        "reproduction_steps": ["Log in as A", "GET the resource of B"],
+    } | extra
+
+
 async def test_a_finding_is_created_read_and_updated_field_by_field(
     real_agent: Agent, seed: Seed
 ) -> None:
@@ -528,27 +541,45 @@ async def test_a_finding_is_created_read_and_updated_field_by_field(
         real_agent,
         seed,
         "create_finding",
-        request_id=seed.request_id,
-        vulnerability_id=seed.vulnerability_id,
-        severity=7.5,
-        confidence=6.0,
-        status="SUGGESTED",
-        evidence="Tenant A could read tenant B",
-        ai_description="BOLA",
+        **finding_arguments(
+            seed,
+            request_ids=[seed.request_id, seed.other_request_id],
+            preconditions=["two accounts"],
+            severity_vector="CVSS:4.0/AV:N",
+            finder_reasoning="the id is not checked",
+            state_changing=False,
+            ai_description="BOLA",
+        ),
     )
     finding_id = created["findingId"]
 
     before = await ok(real_agent, seed, "get_finding", finding_id=finding_id)
     after = await ok(real_agent, seed, "update_finding", finding_id=finding_id, severity=4.0)
+    replaced = await ok(
+        real_agent,
+        seed,
+        "update_finding",
+        finding_id=finding_id,
+        request_ids=[seed.request_id],
+        reproduction_steps=["only step"],
+    )
 
     assert before["origin"] == "THIS_CONTEXT"
     assert before["createdBy"] == "AI"
+    assert before["requestIds"] == sorted([seed.request_id, seed.other_request_id])
+    assert before["reproductionSteps"] == ["Log in as A", "GET the resource of B"]
+    assert before["preconditions"] == ["two accounts"]
     assert after["severity"] == 4.0
     # A PATCH that leaves a field out must leave it as it was.
     assert after["confidence"] == 6.0
     assert after["evidence"] == "Tenant A could read tenant B"
     assert after["aiDescription"] == "BOLA"
+    assert after["impact"] == "Any user reads any other user's data"
     assert after["status"] == "SUGGESTED"
+    # A list that is sent replaces the whole list.
+    assert replaced["requestIds"] == [seed.request_id]
+    assert replaced["reproductionSteps"] == ["only step"]
+    assert replaced["preconditions"] == ["two accounts"]
 
 
 async def test_findings_are_listed_with_their_filters(real_agent: Agent, seed: Seed) -> None:
@@ -556,12 +587,10 @@ async def test_findings_are_listed_with_their_filters(real_agent: Agent, seed: S
         real_agent,
         seed,
         "create_finding",
-        request_id=seed.other_request_id,
-        vulnerability_id=seed.vulnerability_id,
-        severity=3.0,
-        confidence=3.0,
-        status="SUGGESTED",
-        evidence="listing test",
+        **finding_arguments(seed, request_ids=[seed.other_request_id], severity=3.0),
+    )
+    requestless = await ok(
+        real_agent, seed, "create_finding", **finding_arguments(seed, severity=2.0)
     )
 
     listed = await ok(
@@ -572,45 +601,41 @@ async def test_findings_are_listed_with_their_filters(real_agent: Agent, seed: S
         status="SUGGESTED",
         created_by="AI",
     )
+    strong = await ok(real_agent, seed, "list_findings", min_severity=3.0)
+    everything = await ok(real_agent, seed, "list_findings", size=100)
     none = await ok(
         real_agent, seed, "list_findings", status="CONFIRMED", human_verdict="TRUE_POSITIVE"
     )
 
     assert created["findingId"] in [f["id"] for f in listed["findings"]]
-    assert all(f["requestId"] == seed.other_request_id for f in listed["findings"])
+    assert all(seed.other_request_id in f["requestIds"] for f in listed["findings"])
+    assert all(f["severity"] >= 3.0 for f in strong["findings"])
+    assert requestless["findingId"] not in [f["id"] for f in strong["findings"]]
+    # a finding with no request on the host of the context is visible
+    assert requestless["findingId"] in [f["id"] for f in everything["findings"]]
     assert none["findings"] == []
 
 
-async def test_a_confirmed_finding_needs_steps_and_a_request_outside_the_context_is_refused(
+async def test_a_finding_without_steps_or_impact_a_foreign_host_or_a_request_outside_is_refused(
     real_agent: Agent, seed: Seed
 ) -> None:
+    arguments = finding_arguments(seed)
     no_steps = await call(
-        real_agent,
-        seed,
-        "create_finding",
-        request_id=seed.request_id,
-        vulnerability_id=seed.vulnerability_id,
-        severity=8.0,
-        confidence=8.0,
-        status="CONFIRMED",
-        evidence="e",
+        real_agent, seed, "create_finding", **(arguments | {"reproduction_steps": []})
+    )
+    other_host = await call(
+        real_agent, seed, "create_finding", **(arguments | {"host_id": seed.host_id + 999_999})
     )
     outside = await call(
-        real_agent,
-        seed,
-        "create_finding",
-        request_id=999_999_999,
-        vulnerability_id=seed.vulnerability_id,
-        severity=1.0,
-        confidence=1.0,
-        status="SUGGESTED",
-        evidence="e",
+        real_agent, seed, "create_finding", **(arguments | {"request_ids": [999_999_999]})
     )
 
     assert no_steps.is_error
-    assert "The core rejected the arguments" in text_of(no_steps)
+    assert "reproductionSteps is required" in text_of(no_steps)
+    assert other_host.is_error
+    assert "hostId must be the host of the context" in text_of(other_host)
     assert outside.is_error
-    assert "not readable in this context" in text_of(outside)
+    assert "is not readable in this context" in text_of(outside)
 
 
 # ---------------------------------------------------------------------------- ingestion and export

@@ -1,5 +1,6 @@
 package com.automata.agentcontext;
 
+import java.util.Collection;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -44,38 +45,38 @@ public class AgentContextFindingService {
 
 		AgentContext context = contextService.getContextByUuid(contextUuid);
 
-		if (!contextService.isRequestInContext(context, request.requestId()))
-			throw new EntityNotFoundException("Request not found");
+		if (!request.hostId().equals(context.getHost().getId()))
+			throw new IllegalArgumentException("hostId must be the host of the context");
 
-		// Only an AI job of this context that targeted the request can back the finding
-		if (request.jobId() != null) {
-			jobQueryService.getJobOfContext(contextUuid, request.jobId());
-			jobQueryService.getJobOfRequest(request.requestId(), request.jobId());
-		}
+		this.requireRequestsReadable(context, request.requestIds());
+		this.requireJobsOfContext(contextUuid, request.jobIds());
 
-		FindingCreationRequest creation = new FindingCreationRequest(request.requestId(), request.jobId(),
-				request.vulnerabilityId(), request.severity(), request.status(), request.confidence(),
-				request.evidence(), request.pocReproductionSteps(), FindingCreator.AI, request.aiDescription());
+		FindingCreationRequest creation = new FindingCreationRequest(request.requestIds(), request.jobIds(),
+				request.caidoRequestIds(), request.hypothesisId(), request.hostId(), request.vulnerabilityId(),
+				request.severity(), request.severityVector(), request.status(), request.confidence(),
+				request.evidence(), request.impact(), request.preconditions(), request.reproductionSteps(),
+				request.finderReasoning(), Boolean.TRUE.equals(request.stateChanging()), FindingCreator.AI,
+				request.aiDescription());
 
 		return findingService.createFinding(creation, context);
 
 	}
 
 	@Transactional(readOnly = true)
-	public Page<Finding> getFindings(UUID contextUuid, Long requestId, Long jobId, FindingStatus status,
-			HumanVerdict humanVerdict, FindingCreator createdBy, Pageable pageable) {
+	public Page<Finding> getFindings(UUID contextUuid, FindingFilter filter, Pageable pageable) {
 
 		AgentContext context = contextService.getContextByUuid(contextUuid);
 
-		Specification<Finding> spec = FindingUtils
-				.buildSpecification(new FindingFilter(null, requestId, jobId, status, humanVerdict, createdBy))
-				.and(FindingUtils.inRequestsOrEqualitySets(contextService.getRequestItemIds(context),
-						contextService.getEqualitySetItemIds(context)));
+		Specification<Finding> spec = FindingUtils.buildSpecification(filter)
+				.and(FindingUtils.visibleInContext(contextService.getRequestItemIds(context),
+						contextService.getEqualitySetItemIds(context), context.getHost().getId()));
 
 		return findingService.getFindings(spec, pageable);
 
 	}
 
+	// Visible when any request of the finding is readable in the context, or when it has no request and is on the
+	// context's host; anything else answers as if it did not exist
 	@Transactional(readOnly = true)
 	public Finding getFinding(UUID contextUuid, Long findingId) {
 
@@ -83,7 +84,11 @@ public class AgentContextFindingService {
 
 		AgentContext context = contextService.getContextByUuid(contextUuid);
 
-		if (!contextService.isRequestInContext(context, finding.getRequest().getId()))
+		boolean visible = finding.getRequests().isEmpty()
+				? finding.getHost().getId().equals(context.getHost().getId())
+				: finding.getRequests().stream().anyMatch(r -> contextService.isRequestInContext(context, r.getId()));
+
+		if (!visible)
 			throw new EntityNotFoundException("Finding not found");
 
 		return finding;
@@ -104,14 +109,38 @@ public class AgentContextFindingService {
 		if (finding.getHumanVerdict() != null)
 			throw new InvalidFindingStateException("A finding reviewed by a human cannot be edited");
 
+		// what the patch links is checked like at creation
+		if (patch.requestIds() != null)
+			this.requireRequestsReadable(contextService.getContextByUuid(contextUuid), patch.requestIds());
+		if (patch.jobIds() != null)
+			this.requireJobsOfContext(contextUuid, patch.jobIds());
+
 		findingService.patchFinding(finding, patch);
+
+	}
+
+	private void requireRequestsReadable(AgentContext context, Collection<Long> requestIds) {
+
+		if (requestIds != null)
+			for (Long requestId : requestIds)
+				if (!contextService.isRequestInContext(context, requestId))
+					throw new EntityNotFoundException("Request not found");
+
+	}
+
+	// An AI job of this context is enough: it need not have targeted one of the requests of the finding
+	private void requireJobsOfContext(UUID contextUuid, Collection<Long> jobIds) {
+
+		if (jobIds != null)
+			for (Long jobId : jobIds)
+				jobQueryService.getJobOfContext(contextUuid, jobId);
 
 	}
 
 	void requireFields(AiFindingCreationRequest request) {
 
-		if (request.requestId() == null)
-			throw new IllegalArgumentException("requestId is required");
+		if (request.hostId() == null)
+			throw new IllegalArgumentException("hostId is required");
 		if (request.vulnerabilityId() == null)
 			throw new IllegalArgumentException("vulnerabilityId is required");
 		if (request.severity() == null)
@@ -122,6 +151,10 @@ public class AgentContextFindingService {
 			throw new IllegalArgumentException("status is required");
 		if (request.evidence() == null || request.evidence().isBlank())
 			throw new IllegalArgumentException("evidence is required");
+		if (request.impact() == null || request.impact().isBlank())
+			throw new IllegalArgumentException("impact is required");
+		if (request.reproductionSteps() == null || request.reproductionSteps().isEmpty())
+			throw new IllegalArgumentException("reproductionSteps is required: at least one step");
 
 	}
 

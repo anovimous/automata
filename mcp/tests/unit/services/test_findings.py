@@ -29,14 +29,16 @@ async def client() -> AsyncIterator[CoreClient]:
 
 async def create(client: CoreClient, **overrides: Any) -> dict[str, Any]:
     arguments: dict[str, Any] = {
-        "request_id": 7,
+        "host_id": 2,
         "vulnerability_id": 12,
         "severity": 7.5,
         "confidence": 8.0,
         "status": "CONFIRMED",
         "evidence": "GET /api/users/2 returned tenant B's profile",
-        "poc_reproduction_steps": "1. Log in as A. 2. GET /api/users/2.",
-        "job_id": 31,
+        "impact": "Any user reads any other user's profile",
+        "reproduction_steps": ["Log in as A", "GET /api/users/2"],
+        "request_ids": [7],
+        "job_ids": [31],
         "ai_description": "BOLA",
     }
     return await finding_service.create_finding(client, CTX, **(arguments | overrides))
@@ -50,14 +52,16 @@ async def test_create_posts_every_field_and_returns_the_id_with_the_review_note(
     result = await create(client)
 
     assert json.loads(post.calls.last.request.content) == {
-        "requestId": 7,
-        "jobId": 31,
+        "hostId": 2,
         "vulnerabilityId": 12,
         "severity": 7.5,
         "status": "CONFIRMED",
         "confidence": 8.0,
         "evidence": "GET /api/users/2 returned tenant B's profile",
-        "pocReproductionSteps": "1. Log in as A. 2. GET /api/users/2.",
+        "impact": "Any user reads any other user's profile",
+        "reproductionSteps": ["Log in as A", "GET /api/users/2"],
+        "requestIds": [7],
+        "jobIds": [31],
         "aiDescription": "BOLA",
     }
     assert result == {"findingId": 5, "next_step": finding_service.REVIEW_NOTE}
@@ -69,14 +73,14 @@ async def test_create_leaves_out_what_was_not_given(
 ) -> None:
     post = core.post(f"{CP}/findings").respond(201, headers={"Location": f"{CP}/findings/6"})
 
-    await create(
-        client, status="SUGGESTED", poc_reproduction_steps=None, job_id=None, ai_description=None
-    )
+    await create(client, status="SUGGESTED", request_ids=None, job_ids=None, ai_description=None)
 
     sent = json.loads(post.calls.last.request.content)
     assert sent["status"] == "SUGGESTED"
     assert set(sent) == {
-        "requestId",
+        "hostId",
+        "impact",
+        "reproductionSteps",
         "vulnerabilityId",
         "severity",
         "status",
@@ -88,12 +92,14 @@ async def test_create_leaves_out_what_was_not_given(
 async def test_create_does_not_check_what_the_core_checks(
     client: CoreClient, core: respx.MockRouter
 ) -> None:
-    core.post(f"{CP}/findings").respond(400, text="pocReproductionSteps is required when CONFIRMED")
+    core.post(f"{CP}/findings").respond(
+        400, text="reproductionSteps is required: at least one step"
+    )
 
     from automata_mcp.core.errors import CoreBadRequest
 
-    with pytest.raises(CoreBadRequest, match="required when CONFIRMED"):
-        await create(client, poc_reproduction_steps=None)
+    with pytest.raises(CoreBadRequest, match="at least one step"):
+        await create(client, reproduction_steps=[])
 
     assert core.calls.call_count == 1
 

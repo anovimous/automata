@@ -1,5 +1,13 @@
 {
   "severity": 6.0,
   "evidence": "Updated evidence",
-  "setAiDescriptionNull": true
+  "setAiDescriptionNull": true,
+  "requestIds": [
+    7,
+    19
+  ],
+  "reproductionSteps": [
+    "Log in as A",
+    "GET /api/users/2"
+  ]
 }

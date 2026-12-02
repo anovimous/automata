@@ -475,18 +475,22 @@ class CoreClient:
         *,
         request_id: int | None = None,
         job_id: int | None = None,
+        hypothesis_id: int | None = None,
         status: FindingStatus | None = None,
         human_verdict: HumanVerdict | None = None,
         created_by: FindingCreator | None = None,
+        min_severity: float | None = None,
         page: int = 0,
         size: int = DEFAULT_PAGE_SIZE,
     ) -> Page[AgentFindingSummary]:
         params = {
             "requestId": request_id,
             "jobId": job_id,
+            "hypothesisId": hypothesis_id,
             "status": None if status is None else str(status),
             "humanVerdict": None if human_verdict is None else str(human_verdict),
             "createdBy": None if created_by is None else str(created_by),
+            "minSeverity": min_severity,
             **page_params(page, size),
         }
         return await self._get_page(

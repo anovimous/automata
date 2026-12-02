@@ -22,6 +22,7 @@ import com.automata.agentcontext.common.dto.AgentFindingSummaryResponse;
 import com.automata.agentcontext.common.dto.AiFindingCreationRequest;
 import com.automata.common.dto.response.PageHolderResponse;
 import com.automata.finding.Finding;
+import com.automata.finding.common.dto.FindingFilter;
 import com.automata.finding.common.dto.FindingPatchRequest;
 import com.automata.finding.common.enums.FindingCreator;
 import com.automata.finding.common.enums.FindingStatus;
@@ -53,9 +54,10 @@ public class AgentContextFindingController {
 	@GetMapping("")
 	public ResponseEntity<PageHolderResponse<AgentFindingSummaryResponse>> getFindings(@PathVariable UUID uuid,
 			@RequestParam(required = false) Long requestId, @RequestParam(required = false) Long jobId,
-			@RequestParam(required = false) FindingStatus status,
+			@RequestParam(required = false) Long hypothesisId, @RequestParam(required = false) FindingStatus status,
 			@RequestParam(required = false) HumanVerdict humanVerdict,
 			@RequestParam(required = false) FindingCreator createdBy,
+			@RequestParam(required = false) Double minSeverity,
 			@PageableDefault(size = 20, sort = "creationDate", direction = Sort.Direction.DESC) Pageable pageable) {
 
 		Pageable capped = pageable.getPageSize() > MAX_PAGE_SIZE
@@ -63,7 +65,8 @@ public class AgentContextFindingController {
 				: pageable;
 
 		return ResponseEntity.ok(new PageHolderResponse<>(findingService
-				.getFindings(uuid, requestId, jobId, status, humanVerdict, createdBy, capped)
+				.getFindings(uuid, new FindingFilter(null, requestId, jobId, hypothesisId, null, status, humanVerdict,
+						createdBy, minSeverity), capped)
 				.map(finding -> AgentContextMapper.toAgentFindingSummary(finding, uuid))));
 
 	}

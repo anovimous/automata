@@ -306,8 +306,8 @@ class AgentContextIntegrationTest {
 		NarrowHttpJob job = fx.narrowJob(routine, host, JobState.FINISHED, 1, Duration.SHORT, 1);
 		job.setAgentContext(managed);
 		fx.persist(job);
-		fx.persist(Finding.builder().request(request).host(host).vulnerability(vulnerability).severity(1).confidence(1)
-				.status(FindingStatus.SUGGESTED).evidence("e").createdBy(FindingCreator.AI).agentContext(managed).build());
+		fx.persist(Finding.builder().requests(java.util.Set.of(request)).host(host).vulnerability(vulnerability).severity(1).confidence(1)
+				.status(FindingStatus.SUGGESTED).evidence("e").impact("i").reproductionSteps(List.of("s")).createdBy(FindingCreator.AI).agentContext(managed).build());
 		fx.clear();
 
 		com.automata.common.exception.InUseException e = assertThrows(com.automata.common.exception.InUseException.class,

@@ -59,12 +59,15 @@ public class FindingController {
 	@GetMapping("")
 	public ResponseEntity<PageHolderResponse<FindingSummaryResponse>> getFindings(
 			@RequestParam(required = false) Long hostId, @RequestParam(required = false) Long requestId,
-			@RequestParam(required = false) Long jobId, @RequestParam(required = false) FindingStatus status,
+			@RequestParam(required = false) Long jobId, @RequestParam(required = false) Long hypothesisId,
+			@RequestParam(required = false) Long vulnerabilityId, @RequestParam(required = false) FindingStatus status,
 			@RequestParam(required = false) HumanVerdict humanVerdict,
 			@RequestParam(required = false) FindingCreator createdBy,
+			@RequestParam(required = false) Double minSeverity,
 			@PageableDefault(size = 20, sort = "creationDate", direction = Sort.Direction.DESC) Pageable pageable) {
 
-		FindingFilter filter = new FindingFilter(hostId, requestId, jobId, status, humanVerdict, createdBy);
+		FindingFilter filter = new FindingFilter(hostId, requestId, jobId, hypothesisId, vulnerabilityId, status, humanVerdict,
+				createdBy, minSeverity);
 
 		Page<Finding> findings = findingService.getFindings(filter, pageable);
 
