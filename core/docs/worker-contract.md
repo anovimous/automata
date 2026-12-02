@@ -43,7 +43,7 @@ The core writes with its own credentials. The orchestrator uses `RUSTFS_JOBS_BUC
 
 ### 3.1 Details file
 
-The core writes it with the application's Jackson mapper (`FAIL_ON_UNKNOWN_PROPERTIES` off, `WRITE_DATES_AS_TIMESTAMPS` off); a `null` is written as `null`. Samples: `details-file.json` (with authentication) and `details-file-without-auth.json`.
+The core writes it with the application's Jackson mapper (`FAIL_ON_UNKNOWN_PROPERTIES` off, `WRITE_DATES_AS_TIMESTAMPS` off); a `null` is written as `null`. Samples: `details-file.json` (with a session) and `details-file-without-auth.json`.
 
 | Field | JSON | Notes |
 |---|---|---|
@@ -52,7 +52,7 @@ The core writes it with the application's Jackson mapper (`FAIL_ON_UNKNOWN_PROPE
 | `rate` | number or `null` | requests per second; the worker reads `null` as 0, which ffuf and masser take as no limit, sqlmap refuses (`FAILED`, `INVALID_CONFIG`) and nuclei raises to 1 (nuclei caps it at 150) |
 | `verbosity` | `SUMMARIZED` \| `NORMAL` \| `VERBOSE` | masser gets it as `-verbosity`; ffuf, sqlmap and nuclei ignore it |
 | `wordlists` | array of `{id, name, sha256, sizeBytes}` | ordered by `id`; may be empty; `name` may be `null`. The orchestrator downloads each one (3.5) and gives the connectors local paths, see below. ffuf needs exactly one and reports a job with none or more than one as `FAILED` (`INVALID_CONFIG`) (masser takes all of them; nuclei uses them only as payload files of a custom template, `wordlist-<n>.txt` being the n-th in this order, and refuses them on built-in templates) |
-| `auth` | object or `null` | only narrow jobs of a tenant with stored authentication; the worker treats `null` as no headers, cookies or query parameters |
+| `auth` | object or `null` | only narrow jobs of a tenant with a stored session (its `session`, headers, cookies and query parameters, written by the user or by the login agent; the nested shape below is built from the flat session of the tenant); the worker treats `null` as no headers, cookies or query parameters |
 | `auth.data.headers`, `.cookies`, `.queryParameters` | arrays of `{"key", "value"}` | the worker uses headers and cookies; **query parameters are never applied by either connector** |
 | `auth.lifeTimeInSeconds`, `auth.populatedAt` | ISO-8601 instant strings | the worker keeps them as strings and never reads them |
 | `targetType` | `REQUEST` \| `HOST` | `HOST` for single/multiple host selectors; the worker does not read it |

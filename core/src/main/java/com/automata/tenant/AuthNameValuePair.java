@@ -1,4 +1,4 @@
-package com.automata.tenant.authentication;
+package com.automata.tenant;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -34,17 +35,14 @@ import com.automata.tenant.Tenant;
 import com.automata.tenant.TenantPatchRequest;
 import com.automata.tenant.TenantRepository;
 import com.automata.tenant.TenantService;
-import com.automata.tenant.authentication.Authentication;
-import com.automata.tenant.authentication.AuthNameValuePair;
-import com.automata.tenant.authentication.AuthenticationRepository;
-import com.automata.tenant.authentication.AuthenticationService;
-import com.automata.tenant.authentication.StaticAuthData;
-import com.automata.tenant.authentication.StaticData;
+import com.automata.tenant.AuthNameValuePair;
+import com.automata.tenant.TenantCredentials;
+import com.automata.tenant.TenantSession;
 
 import jakarta.persistence.EntityNotFoundException;
 
 @RepositoryIntegrationTest
-@Import({ HostService.class, TenantService.class, AuthenticationService.class })
+@Import({ HostService.class, TenantService.class })
 class TenantHostIntegrationTest {
 
 	@Autowired
@@ -60,9 +58,6 @@ class TenantHostIntegrationTest {
 	TenantRepository tenantRepo;
 
 	@Autowired
-	AuthenticationRepository authRepo;
-
-	@Autowired
 	AgentContextRepository contextRepo;
 
 	@Autowired
@@ -70,9 +65,6 @@ class TenantHostIntegrationTest {
 
 	@Autowired
 	TenantService tenantService;
-
-	@Autowired
-	AuthenticationService authService;
 
 	Fixtures fx;
 
@@ -95,10 +87,9 @@ class TenantHostIntegrationTest {
 		return new HostCreationRequest(name, Scope.FQDN, 10, 2, 3, programId);
 	}
 
-	private static StaticAuthData authData(String header) {
-		StaticData data = new StaticData();
-		data.getHeaders().add(new AuthNameValuePair("Authorization", header));
-		return StaticAuthData.builder().data(data).build();
+	private static TenantSession session(String header) {
+		return TenantSession.builder().headers(List.of(new AuthNameValuePair("Authorization", header)))
+				.lifeTimeInSeconds(Instant.parse("2026-10-20T10:00:00Z")).populatedAt(Instant.parse("2026-10-20T09:00:00Z")).build();
 	}
 
 	// ---- Host ----
@@ -280,7 +271,8 @@ class TenantHostIntegrationTest {
 		Tenant loaded = tenantService.getTenantById(created.getId());
 		assertEquals(host.getId(), loaded.getHost().getId());
 		assertNotNull(loaded.getCreationDate());
-		assertNull(loaded.getAuthentication());
+		assertNull(loaded.getCredentials());
+		assertNull(loaded.getSession());
 	}
 
 	@Test
@@ -349,81 +341,60 @@ class TenantHostIntegrationTest {
 	}
 
 	@Test
-	void aTenantWithAnAuthenticationCanBeDeletedAndTakesItsAuthenticationWithIt() {
+	void aTenantWithCredentialsAndASessionCanBeDeleted() {
 		Tenant tenant = fx.tenant(fx.host(program, "api.example.com"), "alice");
-		Authentication authentication = authService.createAuthentication(Authentication.builder().authData(authData("Bearer a")).build(),
-				tenant.getId());
+		tenantService.setCredentials(tenant.getId(), new TenantCredentials("secret", "seed"));
+		tenantService.setSession(tenant.getId(), session("Bearer a"));
 		em.flush();
-		Long authId = authentication.getId();
 		fx.clear();
 
 		tenantService.deleteTenant(tenant.getId());
 		fx.clear();
 
-		assertTrue(authRepo.findById(authId).isEmpty());
+		assertTrue(tenantRepo.findById(tenant.getId()).isEmpty());
 	}
 
-	// ---- Authentication ----
+	// ---- Credentials and session ----
 
 	@Test
-	void authenticationDataRoundTripsThroughTheJsonColumn() {
+	void credentialsAndSessionRoundTripThroughTheJsonColumns() {
 		Tenant tenant = fx.tenant(fx.host(program, "api.example.com"), "alice");
-		authService.createAuthentication(Authentication.builder().authData(authData("Bearer a")).build(), tenant.getId());
-		fx.clear();
-
-		Authentication loaded = authService.getAuthenticationOfTenant(tenant.getId());
-
-		assertEquals("Bearer a", loaded.getAuthData().getData().getHeaders().get(0).getValue());
-		assertTrue(loaded.getAuthData().getData().getCookies().isEmpty());
-		assertNotNull(loaded.getCreationDate());
-	}
-
-	@Test
-	void creatingAuthenticationAgainReplacesTheOldOne() {
-		Tenant tenant = fx.tenant(fx.host(program, "api.example.com"), "alice");
-		Authentication first = authService.createAuthentication(Authentication.builder().authData(authData("Bearer a")).build(), tenant.getId());
-		em.flush();
-		Long firstId = first.getId();
-		fx.clear();
-
-		authService.createAuthentication(Authentication.builder().authData(authData("Bearer b")).build(), tenant.getId());
-		fx.clear();
-
-		assertEquals("Bearer b", authService.getAuthenticationOfTenant(tenant.getId()).getAuthData().getData().getHeaders().get(0).getValue());
-		assertTrue(authRepo.findById(firstId).isEmpty());
-		assertEquals(1, authRepo.count());
-	}
-
-	@Test
-	void patchAuthenticationReplacesTheData() {
-		Tenant tenant = fx.tenant(fx.host(program, "api.example.com"), "alice");
-		authService.createAuthentication(Authentication.builder().authData(authData("Bearer a")).build(), tenant.getId());
-		fx.clear();
-
-		authService.patchAuthentication(new com.automata.tenant.authentication.AuthenticationPatchRequest(Optional.of(authData("Bearer z"))),
-				tenant.getId());
-		fx.clear();
-
-		assertEquals("Bearer z", authService.getAuthenticationOfTenant(tenant.getId()).getAuthData().getData().getHeaders().get(0).getValue());
-	}
-
-	@Test
-	void replacingTheAuthenticationOfATenantLeavesOnlyTheNewOne() {
-		Tenant tenant = fx.tenant(fx.host(program, "api.example.com"), "alice");
-		authService.createAuthentication(Authentication.builder().authData(authData("Bearer a")).build(), tenant.getId());
+		tenantService.setCredentials(tenant.getId(), new TenantCredentials("secret", "seed"));
+		tenantService.setSession(tenant.getId(), session("Bearer a"));
 		em.flush();
 		fx.clear();
 
-		authService.createAuthentication(Authentication.builder().authData(authData("Bearer b")).build(), tenant.getId());
-		em.flush();
-		fx.clear();
+		Tenant loaded = tenantService.getTenantById(tenant.getId());
 
-		assertEquals(1, authRepo.count());
-		assertEquals("Bearer b", authService.getAuthenticationOfTenant(tenant.getId()).getAuthData().getData().getHeaders().get(0).getValue());
+		assertEquals("secret", loaded.getCredentials().getPassword());
+		assertEquals("seed", loaded.getCredentials().getTotpSeed());
+		assertEquals("Bearer a", loaded.getSession().getHeaders().get(0).getValue());
+		assertTrue(loaded.getSession().getCookies().isEmpty());
+		assertEquals(Instant.parse("2026-10-20T10:00:00Z"), loaded.getSession().getLifeTimeInSeconds());
+		assertEquals(Instant.parse("2026-10-20T09:00:00Z"), loaded.getSession().getPopulatedAt());
 	}
 
 	@Test
-	void aTenantWithoutAuthenticationCanBeDeleted() {
+	void settingTheSessionAgainReplacesTheOldOneAndLeavesTheCredentials() {
+		Tenant tenant = fx.tenant(fx.host(program, "api.example.com"), "alice");
+		tenantService.setCredentials(tenant.getId(), new TenantCredentials("secret", null));
+		tenantService.setSession(tenant.getId(), session("Bearer a"));
+		em.flush();
+		fx.clear();
+
+		tenantService.setSession(tenant.getId(), session("Bearer b"));
+		em.flush();
+		fx.clear();
+
+		Tenant loaded = tenantService.getTenantById(tenant.getId());
+		assertEquals(1, loaded.getSession().getHeaders().size());
+		assertEquals("Bearer b", loaded.getSession().getHeaders().get(0).getValue());
+		assertEquals("secret", loaded.getCredentials().getPassword());
+		assertNull(loaded.getCredentials().getTotpSeed());
+	}
+
+	@Test
+	void aTenantWithoutCredentialsOrSessionCanBeDeleted() {
 		Tenant tenant = fx.tenant(fx.host(program, "api.example.com"), "alice");
 		fx.clear();
 
@@ -434,20 +405,19 @@ class TenantHostIntegrationTest {
 	}
 
 	@Test
-	void deletingATenantLeavesTheAuthenticationsOfTheOtherTenants() {
-		Tenant alice = fx.tenant(fx.host(program, "api.example.com"), "alice");
-		Tenant bob = fx.tenant(alice.getHost(), "bob");
-		authService.createAuthentication(Authentication.builder().authData(authData("Bearer a")).build(), alice.getId());
-		Authentication bobs = authService.createAuthentication(Authentication.builder().authData(authData("Bearer b")).build(),
-				bob.getId());
-		em.flush();
-		Long bobsId = bobs.getId();
+	void theContextTenantsReadReturnsTheSessionOfEachTenant() {
+		Host host = fx.host(program, "api.example.com");
+		Tenant tenant = fx.tenant(host, "alice");
+		tenantService.setSession(tenant.getId(), session("Bearer a"));
+		AgentContext context = AgentContext.builder().host(host).name("ctx").maxRate(5).defaultJobRate(5)
+				.representativeStrategy(com.automata.agentcontext.common.enums.RepresentativeStrategy.LATEST).build();
+		context.getTenants().add(tenant);
+		fx.persist(context);
 		fx.clear();
 
-		tenantService.deleteTenant(alice.getId());
-		fx.clear();
+		Tenant loaded = contextRepo.findById(context.getId()).orElseThrow().getTenants().get(0);
 
-		assertEquals(1, authRepo.count());
-		assertTrue(authRepo.findById(bobsId).isPresent());
+		assertEquals("Bearer a", com.automata.agentcontext.AgentContextMapper.toTenantResponse(loaded, List.of()).session()
+				.getHeaders().get(0).getValue());
 	}
 }

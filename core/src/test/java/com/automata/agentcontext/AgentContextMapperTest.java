@@ -2,6 +2,7 @@ package com.automata.agentcontext;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
 import java.util.List;
@@ -137,12 +138,12 @@ class AgentContextMapperTest {
 	}
 
 	@Test
-	void toTenantResponseCarriesTheAuthenticationAndTheRequests() {
-		com.automata.tenant.authentication.StaticAuthData authData = new com.automata.tenant.authentication.StaticAuthData();
+	void toTenantResponseCarriesTheSessionAndTheRequests() {
+		com.automata.tenant.TenantSession session = com.automata.tenant.TenantSession.builder()
+				.headers(List.of(new com.automata.tenant.AuthNameValuePair("Authorization", "Bearer a")))
+				.populatedAt(java.time.Instant.parse("2026-10-20T09:00:00Z")).build();
 		com.automata.tenant.Tenant tenant = com.automata.tenant.Tenant.builder().id(4L).name("alice")
-				.email("a@a.com").authentication(
-						com.automata.tenant.authentication.Authentication.builder().authData(authData).build())
-				.build();
+				.email("a@a.com").session(session).build();
 
 		com.automata.agentcontext.common.dto.AgentContextTenantResponse response = AgentContextMapper
 				.toTenantResponse(tenant, List.of(10L, 12L));
@@ -150,16 +151,28 @@ class AgentContextMapperTest {
 		assertEquals(4L, response.tenantId());
 		assertEquals("alice", response.name());
 		assertEquals("a@a.com", response.email());
-		assertEquals(authData, response.authData());
+		assertEquals(session, response.session());
 		assertEquals(List.of(10L, 12L), response.requestIds());
 	}
 
 	@Test
-	void toTenantResponseWithoutAuthenticationHasNullAuthData() {
+	void toTenantResponseNeverCarriesTheCredentials() {
+		com.automata.tenant.Tenant tenant = com.automata.tenant.Tenant.builder().id(4L).name("alice")
+				.email("a@a.com").credentials(new com.automata.tenant.TenantCredentials("secret", "seed")).build();
+
+		com.automata.agentcontext.common.dto.AgentContextTenantResponse response = AgentContextMapper
+				.toTenantResponse(tenant, List.of());
+
+		assertTrue(java.util.Arrays.stream(response.getClass().getRecordComponents())
+				.noneMatch(component -> component.getName().toLowerCase().contains("credentials")));
+	}
+
+	@Test
+	void toTenantResponseWithoutSessionHasNullSession() {
 		com.automata.tenant.Tenant tenant = com.automata.tenant.Tenant.builder().id(4L).name("alice")
 				.email("a@a.com").build();
 
-		assertNull(AgentContextMapper.toTenantResponse(tenant, List.of()).authData());
+		assertNull(AgentContextMapper.toTenantResponse(tenant, List.of()).session());
 	}
 
 	private com.automata.finding.Finding finding(com.automata.finding.common.enums.FindingCreator createdBy,
