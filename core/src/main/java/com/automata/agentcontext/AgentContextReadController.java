@@ -46,6 +46,8 @@ import com.automata.response.ResponseService;
 import com.automata.storage.BodyDownloads;
 import com.automata.storage.StoredBody;
 
+import com.automata.loginguide.AgentLoginGuideResponse;
+import com.automata.loginguide.LoginGuideMapper;
 import com.automata.tenant.TenantCredentials;
 import com.automata.tenant.TenantMapper;
 import com.automata.tenant.TenantSessionRequest;
@@ -87,6 +89,14 @@ public class AgentContextReadController {
 	public ResponseEntity<HostDetailedResponse> getHost(@PathVariable UUID uuid) {
 
 		return ResponseEntity.ok(HostMapper.toDetailedResponse(contextService.getContextHost(uuid)));
+
+	}
+
+	// How to log in to the context's host, for the login agent (the plugin decides who gets this tool)
+	@GetMapping("/login-guide")
+	public ResponseEntity<AgentLoginGuideResponse> getLoginGuide(@PathVariable UUID uuid) {
+
+		return ResponseEntity.ok(LoginGuideMapper.toAgentResponse(contextService.getContextLoginGuide(uuid)));
 
 	}
 

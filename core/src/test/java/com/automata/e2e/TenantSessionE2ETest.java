@@ -46,6 +46,7 @@ import com.fasterxml.jackson.databind.JsonNode;
  */
 @RequestE2E
 @Import({ TenantController.class, TenantService.class, AgentContextService.class, AgentContextReadController.class,
+		com.automata.loginguide.LoginGuideService.class,
 		JobDetailsService.class })
 class TenantSessionE2ETest extends RequestE2ETestBase {
 

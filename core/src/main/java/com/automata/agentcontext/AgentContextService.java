@@ -31,6 +31,8 @@ import com.automata.host.Host;
 import com.automata.host.HostRepository;
 import com.automata.job.repository.HttpJobRepository;
 import com.automata.job.utils.HttpJobUtils;
+import com.automata.loginguide.LoginGuide;
+import com.automata.loginguide.LoginGuideService;
 import com.automata.request.Request;
 import com.automata.request.RequestRepository;
 import com.automata.request.RequestTenantPair;
@@ -67,6 +69,8 @@ public class AgentContextService {
 	private final TenantRepository tenantRepo;
 
 	private final TenantService tenantService;
+
+	private final LoginGuideService loginGuideService;
 
 	private final HttpJobRepository jobRepo;
 
@@ -396,6 +400,14 @@ public class AgentContextService {
 
 		return context.getTenants().stream().map(tenant -> AgentContextMapper.toTenantResponse(tenant,
 				requestIdsByTenantId.getOrDefault(tenant.getId(), List.of()))).toList();
+
+	}
+
+	// The login guide of the context's host (404 when the host has none)
+	@Transactional(readOnly = true)
+	public LoginGuide getContextLoginGuide(UUID contextUuid) {
+
+		return loginGuideService.get(this.getContextByUuid(contextUuid).getHost().getId());
 
 	}
 
