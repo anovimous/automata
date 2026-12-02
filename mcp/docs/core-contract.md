@@ -46,6 +46,10 @@ the client sends; `page` and `size` are always sent (clamped).
 | `list_resolved_targets` | `GET base/resolved-requests` | | 200 list |
 | `get_host` | `GET base/host` | | 200 |
 | `list_tenants` | `GET base/tenants` | | 200 list |
+| `create_ticket` | `POST base/tickets` | | 201 + Location |
+| `list_tickets` | `GET base/tickets` | `status`, `type`, `hypothesisId`, `answer`, paging | 200 page |
+| `get_ticket` | `GET base/tickets/{id}` | | 200 |
+| `withdraw_ticket` | `POST base/tickets/{id}/withdraw` | | 204 |
 | `create_intel` | `POST base/intel` | | 201 + Location |
 | `list_intel` | `GET base/intel` | paging | 200 page |
 | `list_other_contexts_intel` | `GET base/intel/other-contexts` | paging | 200 page |
@@ -101,6 +105,8 @@ of 0.5 s then 1 s. POST and PATCH are never retried.
 | `ResolvedTarget` | `context.ResolvedTarget` | `resolved_targets` |
 | `HostDetailedResponse` | `context.HostDetailed` | `host_detailed` |
 | `AgentContextTenantResponse` | `tenants.AgentContextTenant` | `context_tenants` |
+| `TicketResponse` | `tickets.Ticket` | `ticket_page`, `ticket_detailed` |
+| `AgentTicketCreationRequest` (sent) | `tickets.TicketCreation` | `ticket_creation` |
 | `IntelResponse` | `intel.Intel` | `intel_page` |
 | `AgentIntelCreationRequest` (sent) | `intel.IntelCreation` | `intel_creation` |
 | `HypothesisSummaryResponse` | `hypotheses.HypothesisSummary` | `hypothesis_summary_page` |

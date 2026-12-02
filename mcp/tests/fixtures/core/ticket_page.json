@@ -1,0 +1,35 @@
+{
+  "content": [
+    {
+      "id": 8,
+      "type": "APPROVE_ACTION",
+      "status": "ANSWERED",
+      "description": "Delete test invoice 4 to check the ownership check",
+      "risk": "Removes one invoice of the test tenant",
+      "method": "DELETE",
+      "path": "/api/v2/invoices/4@INT",
+      "requestIds": [],
+      "hypothesisId": 5,
+      "answer": "APPROVED_WITH_LIMITS",
+      "answerText": "only tenant B's invoices",
+      "raisedBy": "HUNTER",
+      "creationDate": "2026-12-01T09:00:00Z",
+      "answeredAt": "2026-12-01T10:00:00Z",
+      "expiresAt": "2026-12-03T09:00:00Z"
+    },
+    {
+      "id": 9,
+      "type": "QUESTION",
+      "status": "WAITING",
+      "description": "Which tenant should I use for the checkout flow?",
+      "requestIds": [],
+      "raisedBy": "CLASS_AGENT",
+      "creationDate": "2026-12-01T11:00:00Z"
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 2,
+  "totalPages": 1,
+  "last": true
+}

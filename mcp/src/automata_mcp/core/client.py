@@ -33,6 +33,9 @@ from automata_mcp.core.models.enums import (
     HumanVerdict,
     HypothesisStatus,
     JobState,
+    TicketAnswer,
+    TicketStatus,
+    TicketType,
 )
 from automata_mcp.core.models.findings import (
     AgentFindingDetailed,
@@ -78,6 +81,7 @@ from automata_mcp.core.models.tenants import (
     TenantCredentials,
     TenantSessionPayload,
 )
+from automata_mcp.core.models.tickets import Ticket, TicketCreation, TicketWithdrawal
 from automata_mcp.core.paging import DEFAULT_PAGE_SIZE, Page, drop_none, page_params
 
 logger = logging.getLogger(__name__)
@@ -589,6 +593,46 @@ class CoreClient:
     ) -> Page[Intel]:
         return await self._get_page(
             f"{self._context(context_uuid)}/intel/other-contexts", Intel, page_params(page, size)
+        )
+
+    # ------------------------------------------------------------------ tickets
+
+    async def create_ticket(self, context_uuid: UUID, ticket: TicketCreation) -> int:
+        response = await self._send(
+            "POST", f"{self._context(context_uuid)}/tickets", json_body=ticket.to_payload()
+        )
+        return id_from_location(response)
+
+    async def list_tickets(
+        self,
+        context_uuid: UUID,
+        *,
+        statuses: Sequence[TicketStatus | str] | None = None,
+        type: TicketType | None = None,
+        hypothesis_id: int | None = None,
+        answers: Sequence[TicketAnswer | str] | None = None,
+        page: int = 0,
+        size: int = DEFAULT_PAGE_SIZE,
+    ) -> Page[Ticket]:
+        params = {
+            "status": ",".join(str(status) for status in statuses) if statuses else None,
+            "type": None if type is None else str(type),
+            "hypothesisId": hypothesis_id,
+            "answer": ",".join(str(answer) for answer in answers) if answers else None,
+            **page_params(page, size),
+        }
+        return await self._get_page(f"{self._context(context_uuid)}/tickets", Ticket, params)
+
+    async def get_ticket(self, context_uuid: UUID, ticket_id: int) -> Ticket:
+        return await self._get_model(f"{self._context(context_uuid)}/tickets/{ticket_id}", Ticket)
+
+    async def withdraw_ticket(
+        self, context_uuid: UUID, ticket_id: int, withdrawal: TicketWithdrawal
+    ) -> None:
+        await self._send(
+            "POST",
+            f"{self._context(context_uuid)}/tickets/{ticket_id}/withdraw",
+            json_body=withdrawal.to_payload(),
         )
 
     # ------------------------------------------------------------------ export and ingestion

@@ -23,7 +23,7 @@ Facts about the core below come from reading its code, not from memory. Anything
 **Goal.** An MCP server that lets an AI agent test the hosts of an Automata *agent context*: read the requests/responses/tenants/host that the context gives access to, add requests it observed, create/queue/watch/cancel automation jobs, read job results, and record findings.
 
 **In scope**
-- 53 MCP tools (section 8) over the core's REST API, one per `t` row of the operations table plus two aggregating tools (`get_context_briefing`, `wait_for_jobs`).
+- 57 MCP tools (section 8) over the core's REST API, one per `t` row of the operations table plus two aggregating tools (`get_context_briefing`, `wait_for_jobs`).
 - One MCP prompt carrying the testing workflow, and a few read-only MCP resources (section 10).
 - Soft guardrails that belong to the MCP layer: argument type validation and response-size caps (section 11); finding scoping is enforced by the core.
 - Packaging: stdio (local clients) and streamable HTTP (Docker), Dockerfile, a compose service in the core repo.
@@ -225,6 +225,10 @@ Tool modules only declare tools (`@mcp.tool`) and delegate to `services/` and `c
 | create_wordlist | `POST /api/wordlists` | multipart: part `file` (the text, any file name) and optional JSON part `metadata` `WordlistCreationRequest` | 201, `Location: /api/wordlists/{id}`; 409 when the same file is already a wordlist; 413 over 512 MB; 400 for an empty file, a file with a NUL byte, or too long name/smallDescription/payloadContentDescription |
 | create_finding | `POST /api/agent-contexts/uuid/{uuid}/findings` | body `AiFindingCreationRequest` | 201, `Location: /api/agent-contexts/uuid/{uuid}/findings/{id}`, empty body; 404 when the request is not readable in the context or `jobId` is not an AI job of the context that targeted it; 400 invalid fields |
 | get_finding | `GET /api/agent-contexts/uuid/{uuid}/findings/{id}` | | 200 `AgentFindingDetailedResponse`; 404 when its request is not readable in the context |
+| create_ticket | `POST /api/agent-contexts/uuid/{uuid}/tickets` | body `AgentTicketCreationRequest` | 201, `Location` (id); 400 a missing field or a field of another type; 404 request, tenant or hypothesis not of the context |
+| list_tickets | `GET /api/agent-contexts/uuid/{uuid}/tickets` | `status` and `answer` (comma lists), `type`, `hypothesisId`, `page`, `size` (≤ 100) | 200 page of `TicketResponse`, newest first |
+| get_ticket | `GET /api/agent-contexts/uuid/{uuid}/tickets/{id}` | | 200 `TicketResponse`; 404 for another context's |
+| withdraw_ticket | `POST /api/agent-contexts/uuid/{uuid}/tickets/{id}/withdraw` | body `{actor}` | 204; 404; 409 not WAITING |
 | add_intel | `POST /api/agent-contexts/uuid/{uuid}/intel` | body `AgentIntelCreationRequest` | 201, `Location` (id); 400 content blank, over 250 characters, or issuer HUMAN |
 | list_intel | `GET /api/agent-contexts/uuid/{uuid}/intel` | `page`, `size` (≤ 100) | 200 page of `IntelResponse`, newest first |
 | list_other_contexts_intel | `GET /api/agent-contexts/uuid/{uuid}/intel/other-contexts` | `page`, `size` (≤ 100) | 200 page of `IntelResponse` of the other contexts of the host, newest first |
@@ -303,6 +307,7 @@ Base config: `ConfigDict(extra="ignore", populate_by_name=True, alias_generator=
 - `AgentContextTenantResponse{tenantId, name, email, session?: TenantSession, requestIds: list[int]}`; `TenantSession{headers, cookies, queryParameters: list[{key, value}], lifeTimeInSeconds?, populatedAt?}` (flat; both times are instants, ISO timestamps, despite the first name) (`session` is null when the tenant has none; the credentials are never part of it).
 - `HypothesisSummaryResponse{id, thesis, status, parkReason?, complexity, locked, requestIds, vulnerabilityIds, parentId?, nextStep?, impact?, likelihood?, novelty?, cost?, toolCallBudget, toolCallsUsed, creationDate, updatedAt}`; `HypothesisDetailedResponse` adds `childIds, observation?, conclusion?, reason?, creatorType, creatorLabel?` (an agent never gets a `contextId`); `HypothesisEventResponse{id, createdAt, actorType, actorLabel?, kind, fromValue?, toValue?, parkReason?, reason?}`.
 - `AgentHypothesisCreationRequest{thesis, requestIds, vulnerabilityIds, parentId?, nextStep?, impact?, likelihood?, novelty?, cost?, toolCallBudget?, actor}`; `AgentHypothesisPatchRequest{nextStep?, impact?, likelihood?, novelty?, cost?, toolCallBudget?, toolCallsUsed?, observation?, actor}` (the MCP only sets, it never sends the `set...Null` flags); `AgentHypothesisStatusRequest{status, parkReason?, conclusion?, reason?, actor}`. `actor` is one of `HUNTER, STRATEGIST, CLASS_AGENT, JS_ANALYST, TRAFFIC_EXTENDER, REQUEST_COMPONENTS_EXTENDER, LOGIN_AGENT`, required on every write.
+- `TicketResponse{id, type, status, description, risk?, method?, path?, requestIds, tenantId?, hypothesisId?, answer?, answerText?, raisedBy, creationDate, answeredAt?, expiresAt?}` (an agent never gets a `contextId`); `AgentTicketCreationRequest{type, description, risk?, method?, path?, requestIds?, tenantId?, hypothesisId?, actor}`. Types `APPROVE_ACTION, SCOPE_EXPANSION, CREDENTIAL, QUESTION, INFRA`; statuses `WAITING, ANSWERED, EXPIRED, WITHDRAWN`; answers `APPROVED, APPROVED_WITH_LIMITS, REJECTED, DONE, IGNORED, TENANT_RETIRED`.
 - `IntelResponse{id, content, issuer, creationDate}` (never a context id); `AgentIntelCreationRequest{content (≤ 250), issuer}`; `issuer` is one of `JS_ANALYST, TRAFFIC_EXTENDER, REQUEST_COMPONENTS_EXTENDER, HUNTER, CLASS_AGENT, LOGIN_AGENT` for an agent (the core also knows `HUMAN`, which only a person writes).
 - `AgentLoginGuideResponse{loginUrl, loginInstructions, sessionCheckUrl}` (all required, no ids; answer of `GET .../login-guide`).
 - `TenantCredentials{password, totpSeed?}` (answer of `GET .../tenants/{tenantId}/credentials`).
@@ -516,6 +521,14 @@ A hypothesis is one idea to test on some requests for some vulnerability classes
 - **`update_hypothesis`** — row 136, `IDEMPOTENT_WRITE`; needs at least one field; a locked hypothesis answers 409 except an update of `tool_calls_used` alone; returns the hypothesis after the change.
 - **`claim_hypothesis`, `release_hypothesis`, `conclude_hypothesis`, `park_hypothesis`, `kill_hypothesis`** — row 137, `IDEMPOTENT_WRITE`: each calls the one status route with a fixed `status` (IN_TEST, OPEN, CONCLUDED, PARKED, KILLED) and returns the hypothesis after the move. `park_hypothesis` needs `park_reason`. Error hints: 404 not a hypothesis of this context; 409 the move is not allowed from the current status or the hypothesis is locked.
 
+### 8.6d Ticket tools (`tools/tickets.py`)
+
+A ticket is how an agent asks a person something and carries on: it never answers one. Rules in the core: the type decides the fields (APPROVE_ACTION `method` and `path` in Automata's variable format with an optional `risk`; SCOPE_EXPANSION requests of the host; CREDENTIAL an optional tenant of the context; QUESTION and INFRA a description only; a field of another type is a 400), only a WAITING ticket can be answered, withdrawn or expired (409 otherwise), the expiry is read from the context's `ticketExpiryTime` when the ticket is created (never for INFRA and CREDENTIAL) and a scheduled task of the core every 10 minutes expires the due ones, which abandons their live hypothesis (even a locked one). Answering or withdrawing the last waiting ticket of a hypothesis parked with WAITING_TICKET opens it again. The core only stores the pattern and never matches a request against it; the plugin's hooks do. The answer by type: APPROVE_ACTION APPROVED, APPROVED_WITH_LIMITS (the limits text is required) or REJECTED; SCOPE_EXPANSION APPROVED or REJECTED; CREDENTIAL DONE or TENANT_RETIRED; INFRA DONE or IGNORED; QUESTION a text and no choice.
+
+- **`create_ticket`** — row 153, `CREATES`; required `actor`; returns `{ticketId, next_step}`.
+- **`list_tickets`** — row 154, `READ_ONLY`; `status` and `answer` are lists (sent as comma lists); `page_output(…, "tickets")`.
+- **`get_ticket`** — row 155; **`withdraw_ticket`** — row 156, `IDEMPOTENT_WRITE` (404 hint not a ticket of this context, 409 hint only a WAITING ticket).
+
 ### 8.6c Intel tools (`tools/intel.py`)
 
 Intel is a short fact about the target (at most 250 characters) that agents record and read. It belongs to one context and nothing else; nothing updates it and agents cannot delete it (a person deletes in the UI); the core accepts the same text twice. The intel of the other contexts of the same host comes from a route of its own and never carries a context id, so it is never mixed with the context's. The plugin's tool lists decide who writes and who reads.
@@ -546,7 +559,7 @@ Intel is a short fact about the target (at most 250 characters) that agents reco
 - It is `CREATES` (a second identical call is refused by the core, so it is not idempotent), takes no `context_uuid`, and needs `name`, `content`, `small_description` and `payload_content_description`; `vulnerability_ids` is optional. Over the client's `create_wordlist` the text is sent as the multipart part `file` (file name = `name`, content type `text/plain`, UTF-8) and `name`, `smallDescription`, `payloadContentDescription` and `vulnIds` as the JSON part `metadata` (without a file name). `name` is always in the metadata; an empty `vulnerability_ids` list is sent as it is.
 - Nothing is checked and no size cap is added: an empty file, a NUL byte, more than 512 MB and a duplicate are the core's answers (400, 413, 409) and their messages are shown. The only hint added is for 409: "A wordlist with exactly this content already exists (its id is in the message): use it instead of creating another." The tool description tells the agent the content cannot be changed afterwards, to give the two descriptions (and their 500 and 2000 character limits), the core's refusals and the 4 MB limit of one call over HTTP (`AUTOMATA_HTTP_MAX_REQUEST_BYTES`).
 - Returns `{wordlistId, next_step}` (the id from `Location`; the wordlist is not read back).
-- With this tool all 37 tools of 17.A were implemented by then (53 since the tenant, login guide, hypothesis and intel tools); `tests/unit/test_tool_registry.py` asserts that the registered set equals the plan's (`IMPLEMENTED == ALL_TOOLS`).
+- With this tool all 37 tools of 17.A were implemented by then (57 since the tenant, login guide, hypothesis, intel and ticket tools); `tests/unit/test_tool_registry.py` asserts that the registered set equals the plan's (`IMPLEMENTED == ALL_TOOLS`).
 
 ---
 
@@ -734,7 +747,7 @@ Every phase = branches from `staging`, tests included, docs (`docs/core-contract
 | D3 | `wait_for_jobs` defaults | poll 5 s, default wait 45 s, max 55 s, `return_when="any"` |
 | D4 | `create_wordlist` guard | none in the MCP; the core validates the file (C2 done) |
 | D5 | Finding scoping | enforced by the core's scoped finding routes (C1 done) |
-| D6 | 53 tools vs. fewer | keep all 53; names are verbs and descriptions short |
+| D6 | 57 tools vs. fewer | keep all 57; names are verbs and descriptions short |
 | D7 | `list_targets` enrichment | on by default, capped at 50 |
 | D8 | Default transport | stdio; streamable HTTP in Docker |
 | D9 | Project tooling | `uv` + ruff + mypy + pytest |
@@ -763,6 +776,10 @@ Row numbers are those of the table in the core repo (`.claude/mcp-operations-acc
 | 91 | Tenants of the context | `list_tenants` |
 | 124 | Credentials of a tenant of the context | `get_tenant_credentials` |
 | 131 | Login guide of the context's host | `get_login_guide` |
+| 153 | Raise a ticket | `create_ticket` |
+| 154 | List the tickets of the context | `list_tickets` |
+| 155 | Get a ticket | `get_ticket` |
+| 156 | Withdraw a ticket | `withdraw_ticket` |
 | 146 | Record an intel | `add_intel` |
 | 147 | List the intel of the context | `list_intel` |
 | 148 | Intel of the other contexts of the host | `list_other_contexts_intel` |
@@ -799,7 +816,7 @@ Row numbers are those of the table in the core repo (`.claude/mcp-operations-acc
 | 118 | List the readable requests of the context | `list_context_requests` |
 | — | (aggregate) | `get_context_briefing`, `wait_for_jobs` |
 
-46 rows + 2 aggregates (one status row gives five tools) = **53 tools**. The full tool-name set (assert it in a test): `get_context_briefing, get_context, get_host, list_targets, list_tenants, get_tenant_credentials, set_tenant_session, get_login_guide, add_intel, list_intel, list_other_contexts_intel, create_hypothesis, list_hypotheses, get_hypothesis, list_hypothesis_events, update_hypothesis, claim_hypothesis, release_hypothesis, conclude_hypothesis, park_hypothesis, kill_hypothesis, get_request, get_request_raw, get_request_body, get_response, get_response_raw, get_response_body, create_job, list_jobs, get_job, wait_for_jobs, get_job_result, queue_job, retry_job_preparation, set_job_ai_result, cancel_job, list_routines, get_routine, list_vulnerabilities, get_vulnerability, list_wordlists, get_wordlist, create_wordlist, create_finding, get_finding, list_findings, update_finding, export_body_property_names, add_request, list_request_jobs, get_request_job, get_request_job_result, list_context_requests`.
+50 rows + 2 aggregates (one status row gives five tools) = **57 tools**. The full tool-name set (assert it in a test): `get_context_briefing, get_context, get_host, list_targets, list_tenants, get_tenant_credentials, set_tenant_session, get_login_guide, create_ticket, list_tickets, get_ticket, withdraw_ticket, add_intel, list_intel, list_other_contexts_intel, create_hypothesis, list_hypotheses, get_hypothesis, list_hypothesis_events, update_hypothesis, claim_hypothesis, release_hypothesis, conclude_hypothesis, park_hypothesis, kill_hypothesis, get_request, get_request_raw, get_request_body, get_response, get_response_raw, get_response_body, create_job, list_jobs, get_job, wait_for_jobs, get_job_result, queue_job, retry_job_preparation, set_job_ai_result, cancel_job, list_routines, get_routine, list_vulnerabilities, get_vulnerability, list_wordlists, get_wordlist, create_wordlist, create_finding, get_finding, list_findings, update_finding, export_body_property_names, add_request, list_request_jobs, get_request_job, get_request_job_result, list_context_requests`.
 
 ### 17.B Sample payloads
 

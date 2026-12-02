@@ -69,7 +69,7 @@ def test_public_methods_leaves_out_private_ones_and_aclose() -> None:
 
 def test_one_call_is_recorded_per_method(calls: list[contract.Call]) -> None:
     assert [c.client_method for c in calls] == list(contract.SAMPLE_CALLS)
-    assert len(calls) == 47
+    assert len(calls) == 51
 
 
 def test_the_recorded_requests_are_the_ones_the_client_sends(calls: list[contract.Call]) -> None:
@@ -104,6 +104,15 @@ def test_the_recorded_requests_are_the_ones_the_client_sends(calls: list[contrac
     )
     assert by_name["change_hypothesis_status"].path.endswith("/hypotheses/7/status")
     assert by_name["list_other_contexts_intel"].path.endswith("/intel/other-contexts")
+    assert by_name["withdraw_ticket"].path.endswith("/tickets/7/withdraw")
+    assert by_name["list_tickets"].query == (
+        "answer",
+        "hypothesisId",
+        "page",
+        "size",
+        "status",
+        "type",
+    )
     assert by_name["set_tenant_session"].method == "PUT"
     assert by_name["set_tenant_session"].path.endswith("/tenants/7/session")
     assert by_name["queue_job"].path == f"/api/agent-contexts/uuid/{CONTEXT}/jobs/7/queue"
@@ -280,7 +289,7 @@ def test_main_succeeds_when_every_route_exists(
     file = write_document(tmp_path, openapi_for(calls))
 
     assert contract.main(["--file", str(file)]) == 0
-    assert "OK: the 47 calls of the client exist in the core." in capsys.readouterr().out
+    assert "OK: the 51 calls of the client exist in the core." in capsys.readouterr().out
 
 
 def test_main_exits_with_1_and_lists_what_is_missing(
@@ -293,7 +302,7 @@ def test_main_exits_with_1_and_lists_what_is_missing(
     assert contract.main(["--file", str(file)]) == 1
     output = capsys.readouterr().out
     assert "list_routines: no route GET /api/routines in the core" in output
-    assert "1 problem(s) in 47 calls." in output
+    assert "1 problem(s) in 51 calls." in output
 
 
 def test_main_exits_with_2_when_the_document_cannot_be_read(

@@ -66,6 +66,7 @@ from automata_mcp.core.models.tenants import (
     TenantSession,
     TenantSessionPayload,
 )
+from automata_mcp.core.models.tickets import Ticket, TicketCreation
 from automata_mcp.core.paging import Page
 
 SINGLE = [
@@ -83,6 +84,7 @@ SINGLE = [
     ("wordlist_detailed", WordlistDetailed),
     ("finding_detailed", AgentFindingDetailed),
     ("hypothesis_detailed", HypothesisDetailed),
+    ("ticket_detailed", Ticket),
     ("login_guide", LoginGuide),
 ]
 LISTS = [
@@ -100,6 +102,7 @@ PAGES = [
     ("hypothesis_summary_page", HypothesisSummary),
     ("hypothesis_events_page", HypothesisEvent),
     ("intel_page", Intel),
+    ("ticket_page", Ticket),
 ]
 REQUEST_BODIES = [
     ("ai_job_creation", AiJobCreation),
@@ -110,6 +113,7 @@ REQUEST_BODIES = [
     ("wordlist_creation", WordlistCreation),
     ("hypothesis_creation", HypothesisCreation),
     ("intel_creation", IntelCreation),
+    ("ticket_creation", TicketCreation),
     ("hypothesis_status", HypothesisStatusChange),
 ]
 

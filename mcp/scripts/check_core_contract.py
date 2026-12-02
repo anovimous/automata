@@ -36,6 +36,9 @@ from automata_mcp.core.models.enums import (
     HypothesisStatus,
     IntelIssuer,
     JobState,
+    TicketAnswer,
+    TicketStatus,
+    TicketType,
 )
 from automata_mcp.core.models.findings import AiFindingCreation, FindingPatch
 from automata_mcp.core.models.hypotheses import (
@@ -48,6 +51,7 @@ from automata_mcp.core.models.jobs import AiJobCreation
 from automata_mcp.core.models.reference import WordlistCreation
 from automata_mcp.core.models.requests import AiRequestAddition
 from automata_mcp.core.models.tenants import TenantSessionPayload
+from automata_mcp.core.models.tickets import TicketCreation, TicketWithdrawal
 
 DEFAULT_CORE_URL = "http://localhost:8080"
 OPENAPI_PATH = "/v3/api-docs"
@@ -74,6 +78,18 @@ SAMPLE_CALLS: dict[str, Invoke] = {
     "list_resolved_targets": lambda c: c.list_resolved_targets(CONTEXT),
     "get_host": lambda c: c.get_host(CONTEXT),
     "get_login_guide": lambda c: c.get_login_guide(CONTEXT),
+    "create_ticket": lambda c: c.create_ticket(
+        CONTEXT, TicketCreation(type=TicketType.QUESTION, description="d", actor="HUNTER")
+    ),
+    "list_tickets": lambda c: c.list_tickets(
+        CONTEXT,
+        statuses=[TicketStatus.WAITING],
+        type=TicketType.QUESTION,
+        hypothesis_id=ID,
+        answers=[TicketAnswer.DONE],
+    ),
+    "get_ticket": lambda c: c.get_ticket(CONTEXT, ID),
+    "withdraw_ticket": lambda c: c.withdraw_ticket(CONTEXT, ID, TicketWithdrawal(actor="HUNTER")),
     "create_intel": lambda c: c.create_intel(
         CONTEXT, IntelCreation(content="c", issuer=IntelIssuer.HUNTER)
     ),
