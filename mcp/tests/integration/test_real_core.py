@@ -201,6 +201,22 @@ async def test_a_hypothesis_goes_through_its_life(real_agent: Agent, seed: Seed)
     assert events["events"][0]["parkReason"] == "WAITING_TICKET"
 
 
+async def test_intel_is_recorded_listed_and_kept_apart_from_other_contexts(
+    real_agent: Agent, seed: Seed
+) -> None:
+    text = f"Integration fact {uuid.uuid4().hex[:8]}"
+    created = await ok(real_agent, seed, "add_intel", content=text, issuer="JS_ANALYST")
+    own = await ok(real_agent, seed, "list_intel")
+    others = await ok(real_agent, seed, "list_other_contexts_intel")
+    refused = await call(real_agent, seed, "add_intel", content="x" * 251, issuer="HUNTER")
+
+    assert created["intelId"] > 0
+    assert own["intel"][0]["content"] == text
+    assert own["intel"][0]["issuer"] == "JS_ANALYST"
+    assert text not in [item["content"] for item in others["intel"]]
+    assert refused.is_error
+
+
 async def test_an_unknown_context_is_refused_with_the_guidance(real_agent: Agent) -> None:
     result = await real_agent.call_tool("get_context", {"context_uuid": str(uuid.uuid4())})
 

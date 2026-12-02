@@ -40,6 +40,7 @@ CREATE INDEX idx_hypothesis_requests_hypothesis_id ON hypothesis_requests (hypot
 CREATE INDEX idx_hypothesis_requests_requests_id ON hypothesis_requests (requests_id);
 CREATE INDEX idx_hypothesis_vulnerabilities_hypothesis_id ON hypothesis_vulnerabilities (hypothesis_id);
 CREATE INDEX idx_hypothesis_vulnerabilities_vulnerabilities_id ON hypothesis_vulnerabilities (vulnerabilities_id);
+CREATE INDEX idx_intel_agent_context_id ON intel (agent_context_id);
 CREATE INDEX idx_narrow_job_target_request_job_id ON narrow_job_target_request (job_id);
 CREATE INDEX idx_narrow_job_target_request_target_request_id ON narrow_job_target_request (target_request_id);
 CREATE INDEX idx_path_variable_request_id ON path_variable (request_id);

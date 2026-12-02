@@ -48,6 +48,7 @@ from automata_mcp.core.models.hypotheses import (
     HypothesisStatusChange,
     HypothesisSummary,
 )
+from automata_mcp.core.models.intel import Intel, IntelCreation
 from automata_mcp.core.models.jobs import AiJobCreation, HttpJob, RequestJob
 from automata_mcp.core.models.reference import (
     RoutineDetailed,
@@ -570,6 +571,47 @@ async def test_update_finding_conflict_is_reported(
 
     with pytest.raises(CoreConflict):
         await client.update_finding(CTX, 5, FindingPatch(severity=1.0))
+
+
+# ---------------------------------------------------------------------------- intel
+
+
+async def test_create_intel_posts_the_body_and_returns_the_id(
+    client: CoreClient, core: respx.MockRouter, load_fixture: Callable[[str], Any]
+) -> None:
+    fixture = load_fixture("intel_creation")
+    route = core.post(f"{CP}/intel").respond(201, headers={"Location": f"{CP}/intel/9"})
+
+    intel_id = await client.create_intel(CTX, IntelCreation.model_validate(fixture))
+
+    assert intel_id == 9
+    assert json.loads(route.calls.last.request.content) == fixture
+
+
+async def test_the_two_intel_lists_are_two_routes_with_paging(
+    client: CoreClient, core: respx.MockRouter, load_fixture: Callable[[str], Any]
+) -> None:
+    own = core.get(f"{CP}/intel").respond(200, json=load_fixture("intel_page"))
+    other = core.get(f"{CP}/intel/other-contexts").respond(200, json=load_fixture("intel_page"))
+
+    first = await client.list_intel(CTX)
+    second = await client.list_other_contexts_intel(CTX, page=2, size=500)
+
+    assert query_of(own) == PAGE20
+    assert query_of(other) == {"page": "2", "size": "100"}
+    assert isinstance(first.content[0], Intel)
+    assert [item.id for item in second.content] == [4, 3]
+
+
+async def test_intel_of_a_bad_content_is_refused_with_the_core_message(
+    client: CoreClient, core: respx.MockRouter
+) -> None:
+    core.post(f"{CP}/intel").respond(400, text="content size must be between 0 and 250")
+
+    with pytest.raises(CoreBadRequest) as raised:
+        await client.create_intel(CTX, IntelCreation(content="x", issuer="HUNTER"))  # type: ignore[arg-type]
+
+    assert "content size must be between 0 and 250" in str(raised.value)
 
 
 # ---------------------------------------------------------------------------- hypotheses

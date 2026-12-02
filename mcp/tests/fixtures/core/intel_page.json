@@ -1,0 +1,21 @@
+{
+  "content": [
+    {
+      "id": 4,
+      "content": "The API reads an X-Tenant header",
+      "issuer": "JS_ANALYST",
+      "creationDate": "2026-12-01T09:00:00Z"
+    },
+    {
+      "id": 3,
+      "content": "Uploads go to /files/{id}",
+      "issuer": "HUMAN",
+      "creationDate": "2026-11-30T09:00:00Z"
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 2,
+  "totalPages": 1,
+  "last": true
+}

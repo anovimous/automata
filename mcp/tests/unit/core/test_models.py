@@ -34,6 +34,7 @@ from automata_mcp.core.models.hypotheses import (
     HypothesisStatusChange,
     HypothesisSummary,
 )
+from automata_mcp.core.models.intel import Intel, IntelCreation
 from automata_mcp.core.models.jobs import (
     AiJobCreation,
     AiResult,
@@ -98,6 +99,7 @@ PAGES = [
     ("finding_summary_page", AgentFindingSummary),
     ("hypothesis_summary_page", HypothesisSummary),
     ("hypothesis_events_page", HypothesisEvent),
+    ("intel_page", Intel),
 ]
 REQUEST_BODIES = [
     ("ai_job_creation", AiJobCreation),
@@ -107,6 +109,7 @@ REQUEST_BODIES = [
     ("ai_request_addition", AiRequestAddition),
     ("wordlist_creation", WordlistCreation),
     ("hypothesis_creation", HypothesisCreation),
+    ("intel_creation", IntelCreation),
     ("hypothesis_status", HypothesisStatusChange),
 ]
 
