@@ -89,7 +89,7 @@ class AgentContextServiceTest {
 		when(contextRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
 		AgentContextCreationRequest request = new AgentContextCreationRequest("ctx", "desc", 1L, false,
-				RepresentativeStrategy.LATEST, null, null, null, null, 10, 5, null);
+				RepresentativeStrategy.LATEST, null, null, null, null, 10, 5, null, null);
 
 		AgentContext ctx = service.createContext(request);
 
@@ -98,12 +98,66 @@ class AgentContextServiceTest {
 		assertFalse(ctx.isDefaultAutoApproval());
 	}
 
+	private AgentContextCreationRequest creationWithExpiry(Integer ticketExpiryTime) {
+		return new AgentContextCreationRequest("ctx", null, 1L, false, RepresentativeStrategy.LATEST, null, null, null, null,
+				10, 5, null, ticketExpiryTime);
+	}
+
+	private AgentContextPatchRequest patchOfExpiry(Optional<Integer> ticketExpiryTime, boolean setNull) {
+		return new AgentContextPatchRequest(Optional.empty(), Optional.empty(), false, Optional.empty(), Optional.empty(), null,
+				Optional.empty(), false, Optional.empty(), false, Optional.empty(), false, Optional.empty(), false, Optional.empty(), false,
+				ticketExpiryTime, setNull);
+	}
+
+	@Test
+	void createContextStoresTheTicketExpiryTimeAndWithoutItTicketsDoNotExpire() {
+		when(hostRepo.findById(1L)).thenReturn(Optional.of(host(1L)));
+		when(contextRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+		assertEquals(48, service.createContext(creationWithExpiry(48)).getTicketExpiryTime());
+		assertEquals(null, service.createContext(creationWithExpiry(null)).getTicketExpiryTime());
+	}
+
+	@Test
+	void createContextAcceptsAnyWholeNumberAsTicketExpiryTime() {
+		when(hostRepo.findById(1L)).thenReturn(Optional.of(host(1L)));
+		when(contextRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+		assertEquals(0, service.createContext(creationWithExpiry(0)).getTicketExpiryTime());
+		assertEquals(-3, service.createContext(creationWithExpiry(-3)).getTicketExpiryTime());
+	}
+
+	@Test
+	void patchSetsReplacesAndClearsTheTicketExpiryTime() {
+		AgentContext ctx = AgentContext.builder().id(1L).host(host(1L)).maxRate(10).defaultJobRate(5).build();
+		when(contextRepo.findById(1L)).thenReturn(Optional.of(ctx));
+
+		service.patchContext(1L, patchOfExpiry(Optional.of(24), false));
+		assertEquals(24, ctx.getTicketExpiryTime());
+
+		service.patchContext(1L, patchOfExpiry(Optional.of(0), false));
+		assertEquals(0, ctx.getTicketExpiryTime());
+
+		service.patchContext(1L, patchOfExpiry(Optional.empty(), true));
+		assertEquals(null, ctx.getTicketExpiryTime());
+	}
+
+	@Test
+	void patchThatDoesNotMentionTheTicketExpiryTimeLeavesIt() {
+		AgentContext ctx = AgentContext.builder().id(1L).host(host(1L)).maxRate(10).defaultJobRate(5).ticketExpiryTime(48).build();
+		when(contextRepo.findById(1L)).thenReturn(Optional.of(ctx));
+
+		service.patchContext(1L, patchOfExpiry(Optional.empty(), false));
+
+		assertEquals(48, ctx.getTicketExpiryTime());
+	}
+
 	@Test
 	void createContextWithUnknownHostThrows() {
 		when(hostRepo.findById(99L)).thenReturn(Optional.empty());
 
 		AgentContextCreationRequest request = new AgentContextCreationRequest("ctx", null, 99L, false,
-				RepresentativeStrategy.LATEST, null, null, null, null, 10, 5, null);
+				RepresentativeStrategy.LATEST, null, null, null, null, 10, 5, null, null);
 
 		assertThrows(EntityNotFoundException.class, () -> service.createContext(request));
 	}
@@ -117,7 +171,7 @@ class AgentContextServiceTest {
 	private AgentContextCreationRequest creationWith(Integer defaultPriority, Integer maxRate,
 			Integer defaultJobRate) {
 		return new AgentContextCreationRequest("ctx", null, 1L, false, RepresentativeStrategy.LATEST, null, null, null,
-				defaultPriority, maxRate, defaultJobRate, null);
+				defaultPriority, maxRate, defaultJobRate, null, null);
 	}
 
 	@Test
@@ -195,13 +249,13 @@ class AgentContextServiceTest {
 			Optional<Integer> defaultJobRate) {
 		return new AgentContextPatchRequest(Optional.empty(), Optional.empty(), false, Optional.empty(),
 				Optional.empty(), null, Optional.empty(), false, Optional.empty(), false, defaultPriority, false,
-				maxRate, false, defaultJobRate, false);
+				maxRate, false, defaultJobRate, false, Optional.empty(), false);
 	}
 
 	private AgentContextPatchRequest patchWithRoutines(List<Long> routineIds) {
 		return new AgentContextPatchRequest(Optional.empty(), Optional.empty(), false, Optional.empty(),
 				Optional.empty(), routineIds, Optional.empty(), false, Optional.empty(), false, Optional.empty(), false,
-				Optional.empty(), false, Optional.empty(), false);
+				Optional.empty(), false, Optional.empty(), false, Optional.empty(), false);
 	}
 
 	private AgentContext contextWithRates(int maxRate, int defaultJobRate) {
@@ -230,7 +284,7 @@ class AgentContextServiceTest {
 	void patchContextCannotRemoveTheMaxRate() {
 		AgentContextPatchRequest removeMaxRate = new AgentContextPatchRequest(Optional.empty(), Optional.empty(),
 				false, Optional.empty(), Optional.empty(), null, Optional.empty(), false, Optional.empty(), false,
-				Optional.empty(), false, Optional.empty(), true, Optional.empty(), false);
+				Optional.empty(), false, Optional.empty(), true, Optional.empty(), false, Optional.empty(), false);
 
 		assertThrows(IllegalArgumentException.class, () -> service.patchContext(1L, removeMaxRate));
 		verify(contextRepo, never()).save(any());
@@ -240,7 +294,7 @@ class AgentContextServiceTest {
 	void patchContextCannotRemoveTheDefaultJobRate() {
 		AgentContextPatchRequest removeDefaultJobRate = new AgentContextPatchRequest(Optional.empty(),
 				Optional.empty(), false, Optional.empty(), Optional.empty(), null, Optional.empty(), false,
-				Optional.empty(), false, Optional.empty(), false, Optional.empty(), false, Optional.empty(), true);
+				Optional.empty(), false, Optional.empty(), false, Optional.empty(), false, Optional.empty(), true, Optional.empty(), false);
 
 		assertThrows(IllegalArgumentException.class, () -> service.patchContext(1L, removeDefaultJobRate));
 		verify(contextRepo, never()).save(any());
@@ -319,7 +373,7 @@ class AgentContextServiceTest {
 
 		AgentContextPatchRequest patch = new AgentContextPatchRequest(Optional.of("new"), Optional.empty(),
 				false, Optional.empty(), Optional.empty(), null, Optional.empty(), false, Optional.empty(),
-				false, Optional.empty(), false, Optional.empty(), false, Optional.empty(), false);
+				false, Optional.empty(), false, Optional.empty(), false, Optional.empty(), false, Optional.empty(), false);
 
 		service.patchContext(1L, patch);
 
@@ -335,7 +389,7 @@ class AgentContextServiceTest {
 
 		AgentContextPatchRequest patch = new AgentContextPatchRequest(Optional.empty(), Optional.empty(), true,
 				Optional.empty(), Optional.empty(), null, Optional.empty(), false, Optional.empty(), false,
-				Optional.empty(), false, Optional.empty(), false, Optional.empty(), false);
+				Optional.empty(), false, Optional.empty(), false, Optional.empty(), false, Optional.empty(), false);
 
 		service.patchContext(1L, patch);
 
@@ -734,7 +788,7 @@ class AgentContextServiceTest {
 
 	private AgentContextCreationRequest creationWithTenants(java.util.List<Long> tenantIds) {
 		return new AgentContextCreationRequest("ctx", null, 1L, false, RepresentativeStrategy.LATEST, null, null,
-				null, null, 10, 5, tenantIds);
+				null, null, 10, 5, tenantIds, null);
 	}
 
 	@Test
@@ -1305,7 +1359,7 @@ class AgentContextServiceTest {
 		routine.setId(1L);
 		when(routineRepo.findAllById(List.of(1L, 99L))).thenReturn(List.of(routine));
 		com.automata.agentcontext.common.dto.AgentContextCreationRequest request = new com.automata.agentcontext.common.dto.AgentContextCreationRequest(
-				"ctx", null, 1L, false, RepresentativeStrategy.LATEST, List.of(1L, 99L), null, null, null, 5, 5, null);
+				"ctx", null, 1L, false, RepresentativeStrategy.LATEST, List.of(1L, 99L), null, null, null, 5, 5, null, null);
 
 		org.junit.jupiter.api.Assertions.assertThrows(jakarta.persistence.EntityNotFoundException.class,
 				() -> service.createContext(request));

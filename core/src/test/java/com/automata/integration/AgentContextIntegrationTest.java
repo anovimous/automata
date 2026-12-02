@@ -80,7 +80,7 @@ class AgentContextIntegrationTest {
 
 	private AgentContext context(RepresentativeStrategy strategy, boolean autoApproval) {
 		AgentContextCreationRequest request = new AgentContextCreationRequest("ctx", "d", host.getId(), autoApproval, strategy, null, null, null,
-				null, 5, 5, null);
+				null, 5, 5, null, null);
 		AgentContext created = service.createContext(request);
 		fx.clear();
 		return created;
@@ -95,7 +95,7 @@ class AgentContextIntegrationTest {
 		Routine routine = fx.routine("fuzz");
 		Tenant tenant = fx.tenant(host, "alice");
 		AgentContextCreationRequest request = new AgentContextCreationRequest("ctx", "desc", host.getId(), true, RepresentativeStrategy.LATEST,
-				List.of(routine.getId()), Duration.LONG, null, 3, 7, 4, List.of(tenant.getId()));
+				List.of(routine.getId()), Duration.LONG, null, 3, 7, 4, List.of(tenant.getId()), null);
 
 		AgentContext created = service.createContext(request);
 		fx.clear();
@@ -117,7 +117,7 @@ class AgentContextIntegrationTest {
 		Host other = fx.host(program, "www.example.com");
 		context(RepresentativeStrategy.LATEST, false);
 		service.createContext(new AgentContextCreationRequest("other", null, other.getId(), false, RepresentativeStrategy.LATEST, null, null, null,
-				null, 2, 2, null));
+				null, 2, 2, null, null));
 		fx.clear();
 
 		assertEquals(1, service.getContextsByHost(host.getId(), PageRequest.of(0, 10)).getTotalElements());
@@ -266,12 +266,12 @@ class AgentContextIntegrationTest {
 	@Test
 	void patchPersistsAndClearsTheOptionalDefaults() {
 		AgentContext context = service.createContext(new AgentContextCreationRequest("ctx", "d", host.getId(), false, RepresentativeStrategy.LATEST,
-				null, Duration.LONG, null, 3, 5, 5, null));
+				null, Duration.LONG, null, 3, 5, 5, null, null));
 		fx.clear();
 
 		service.patchContext(context.getId(), new AgentContextPatchRequest(java.util.Optional.of("renamed"), java.util.Optional.empty(), true,
 				java.util.Optional.empty(), java.util.Optional.empty(), null, java.util.Optional.empty(), true, java.util.Optional.empty(), false,
-				java.util.Optional.empty(), true, java.util.Optional.of(9), false, java.util.Optional.empty(), false));
+				java.util.Optional.empty(), true, java.util.Optional.of(9), false, java.util.Optional.empty(), false, java.util.Optional.empty(), false));
 		fx.clear();
 
 		AgentContext loaded = service.getContext(context.getId());
@@ -332,4 +332,24 @@ class AgentContextIntegrationTest {
 
 		assertTrue(contextRepo.findById(context.getId()).isEmpty());
 	}
+	@Test
+	void ticketExpiryTimeRoundTripsIsNullByDefaultAndCanBeCleared() {
+		AgentContext plain = service.createContext(new AgentContextCreationRequest("plain", "d", host.getId(), false,
+				RepresentativeStrategy.LATEST, null, null, null, null, 5, 5, null, null));
+		AgentContext timed = service.createContext(new AgentContextCreationRequest("timed", "d", host.getId(), false,
+				RepresentativeStrategy.LATEST, null, null, null, null, 5, 5, null, 48));
+		fx.clear();
+
+		assertEquals(null, service.getContext(plain.getId()).getTicketExpiryTime());
+		assertEquals(48, service.getContext(timed.getId()).getTicketExpiryTime());
+
+		service.patchContext(timed.getId(), new AgentContextPatchRequest(java.util.Optional.empty(), java.util.Optional.empty(), false,
+				java.util.Optional.empty(), java.util.Optional.empty(), null, java.util.Optional.empty(), false, java.util.Optional.empty(), false,
+				java.util.Optional.empty(), false, java.util.Optional.empty(), false, java.util.Optional.empty(), false,
+				java.util.Optional.empty(), true));
+		fx.clear();
+
+		assertEquals(null, service.getContext(timed.getId()).getTicketExpiryTime());
+	}
+
 }

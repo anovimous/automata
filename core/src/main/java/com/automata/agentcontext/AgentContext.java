@@ -88,6 +88,10 @@ public class AgentContext {
 	@Column(nullable = false)
 	private Integer maxRate;
 
+	// hours a ticket of the context waits before it expires; null means tickets do not expire. A ticket reads it
+	// when it is created, so a change does not affect the tickets already waiting. No minimum is checked.
+	private Integer ticketExpiryTime;
+
 	@CreationTimestamp
 	@Column(nullable = false, updatable = false)
 	private Instant creationDate;

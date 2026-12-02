@@ -122,6 +122,7 @@ public class AgentContextService {
 				.representativeStrategy(request.representativeStrategy()).allowedRoutines(allowedRoutines)
 				.defaultDuration(request.defaultDuration()).defaultVerbosity(request.defaultVerbosity())
 				.defaultPriority(request.defaultPriority()).maxRate(request.maxRate()).defaultJobRate(request.defaultJobRate())
+				.ticketExpiryTime(request.ticketExpiryTime())
 				.tenants(this.resolveTenants(host, request.tenantIds())).build();
 
 		return contextRepo.save(context);
@@ -266,6 +267,11 @@ public class AgentContextService {
 
 		patch.maxRate().ifPresent(context::setMaxRate);
 		patch.defaultJobRate().ifPresent(context::setDefaultJobRate);
+
+		if (patch.setTicketExpiryTimeNull())
+			context.setTicketExpiryTime(null);
+		else
+			patch.ticketExpiryTime().ifPresent(context::setTicketExpiryTime);
 
 		contextRepo.save(context);
 
