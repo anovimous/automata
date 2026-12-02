@@ -47,6 +47,7 @@ public final class Fixtures {
 	public Vulnerability vulnerability(String name, Vulnerability parent) {
 		Vulnerability vulnerability = new Vulnerability();
 		vulnerability.setName(name);
+		vulnerability.setKey(name.toLowerCase().replaceAll("[^a-z]+", "-"));
 		vulnerability.setParent(parent);
 		return persist(vulnerability);
 	}
