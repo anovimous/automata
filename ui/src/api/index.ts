@@ -10,5 +10,6 @@ export { comparatorsApi, modifiersApi, wordlistsApi } from "./other";
 export { findingsApi } from "./findings";
 export { hypothesesApi } from "./hypotheses";
 export { intelApi } from "./intel";
+export { ticketsApi } from "./tickets";
 export { agentContextsApi } from "./agentContexts";
 export { exportApi } from "./export";
