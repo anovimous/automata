@@ -2,7 +2,8 @@
 
 Everything goes to stderr: with the stdio transport stdout is the MCP channel and must stay clean.
 Tool calls are logged at INFO with the tool name, the context uuid, the duration and the outcome;
-never the arguments or the results (they can hold tenant authentication, plan section 11.4).
+never the arguments or the results (they can hold tenant sessions and credentials, plan
+section 11.4).
 """
 
 import logging

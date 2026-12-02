@@ -266,7 +266,7 @@ async def test_the_briefing_gathers_everything(
     assert [target["requestId"] for target in briefing["targets"]] == [7, 21]
     assert briefing["targets"][0]["method"] == "POST"
     assert [tenant["tenantId"] for tenant in briefing["tenants"]] == [4, 5]
-    assert briefing["tenants"][0]["authData"]["data"]["headers"][0]["key"] == "Authorization"
+    assert briefing["tenants"][0]["session"]["headers"][0]["key"] == "Authorization"
 
 
 async def test_allowed_routines_are_read_and_an_unreadable_one_is_reported_in_its_slot(

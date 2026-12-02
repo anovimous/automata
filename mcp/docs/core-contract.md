@@ -46,6 +46,8 @@ the client sends; `page` and `size` are always sent (clamped).
 | `list_resolved_targets` | `GET base/resolved-requests` | | 200 list |
 | `get_host` | `GET base/host` | | 200 |
 | `list_tenants` | `GET base/tenants` | | 200 list |
+| `get_tenant_credentials` | `GET base/tenants/{tid}/credentials` | | 200 |
+| `set_tenant_session` | `PUT base/tenants/{tid}/session` | | 204 |
 | `list_context_requests` | `GET base/requests` | `equalitySetId`, paging | 200 page |
 | `get_request_metadata` | `GET base/requests/{rid}/metadata` | | 200 |
 | `get_request_raw` | `GET base/requests/{rid}/raw` | | 200 |
@@ -89,6 +91,8 @@ of 0.5 s then 1 s. POST and PATCH are never retried.
 | `ResolvedTarget` | `context.ResolvedTarget` | `resolved_targets` |
 | `HostDetailedResponse` | `context.HostDetailed` | `host_detailed` |
 | `AgentContextTenantResponse` | `tenants.AgentContextTenant` | `context_tenants` |
+| `TenantCredentials` | `tenants.TenantCredentials` | `tenant_credentials` |
+| `TenantSessionRequest` (sent) | `tenants.TenantSessionPayload` | `tenant_session` |
 | `ContextRequestSummary` | `context.ContextRequestSummary` | `context_requests_page` |
 | `RequestMetadataResponse` | `requests.RequestMetadata` | `request_metadata` |
 | `RequestRawResponse` | `requests.RequestRaw` | `request_raw` |
@@ -118,7 +122,7 @@ The enums are in `core/models/enums.py`. Each accepts a value it does not know a
 
 Found when reading the core's code; the plan was corrected where it mattered.
 
-- `StaticAuthData.lifeTimeInSeconds` is an `Instant` (an ISO timestamp), not a number of seconds.
+- `TenantSession.lifeTimeInSeconds` is an `Instant` (an ISO timestamp), not a number of seconds.
 - `HttpJobResponseDto.genericConfig.matchAndReplace` items are
   `{targetType (HEADER), rule (ADD|REPLACE|DELETE), targetKey, value}`.
 - `415 Unsupported Media Type` exists (a request with another content type than expected); the

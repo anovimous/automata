@@ -41,7 +41,7 @@ def register(mcp: MCPServer[AppState]) -> None:
         description=(
             "The same document as the get_context_briefing tool: the context, host, targets, "
             "tenants, allowed routines, recent jobs and findings, with notes. Tenant "
-            "authentication data in it is sensitive."
+            "sessions in it are sensitive."
         ),
         mime_type="application/json",
     )

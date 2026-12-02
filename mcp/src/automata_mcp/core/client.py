@@ -56,7 +56,11 @@ from automata_mcp.core.models.requests import (
     RequestSummary,
 )
 from automata_mcp.core.models.responses import ResponseMetadata, ResponseRaw
-from automata_mcp.core.models.tenants import AgentContextTenant
+from automata_mcp.core.models.tenants import (
+    AgentContextTenant,
+    TenantCredentials,
+    TenantSessionPayload,
+)
 from automata_mcp.core.paging import DEFAULT_PAGE_SIZE, Page, drop_none, page_params
 
 logger = logging.getLogger(__name__)
@@ -259,6 +263,21 @@ class CoreClient:
 
     async def list_tenants(self, context_uuid: UUID) -> list[AgentContextTenant]:
         return await self._get_list(f"{self._context(context_uuid)}/tenants", AgentContextTenant)
+
+    async def get_tenant_credentials(self, context_uuid: UUID, tenant_id: int) -> TenantCredentials:
+        return await self._get_model(
+            f"{self._context(context_uuid)}/tenants/{tenant_id}/credentials", TenantCredentials
+        )
+
+    async def set_tenant_session(
+        self, context_uuid: UUID, tenant_id: int, session: TenantSessionPayload
+    ) -> None:
+        """Replace the whole session of a tenant of the context (the core answers 204)."""
+        await self._send(
+            "PUT",
+            f"{self._context(context_uuid)}/tenants/{tenant_id}/session",
+            json_body=session.to_payload(),
+        )
 
     async def list_context_requests(
         self,

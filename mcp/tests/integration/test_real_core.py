@@ -77,6 +77,49 @@ async def test_context_host_targets_and_tenants(real_agent: Agent, seed: Seed) -
     assert [t["tenantId"] for t in tenants["tenants"]] == [seed.tenant_id]
 
 
+async def test_credentials_and_session_of_a_tenant(real_agent: Agent, seed: Seed) -> None:
+    async with httpx.AsyncClient(base_url=CORE_URL, timeout=30) as core:
+        put = await core.put(
+            f"/api/tenants/{seed.tenant_id}/credentials",
+            json={"password": "it-pass", "totpSeed": "it-seed"},
+        )
+        assert put.status_code == 204, put.text
+
+    credentials = await ok(real_agent, seed, "get_tenant_credentials", tenant_id=seed.tenant_id)
+    written = await ok(
+        real_agent,
+        seed,
+        "set_tenant_session",
+        tenant_id=seed.tenant_id,
+        cookies=[{"key": "sid", "value": "it-session"}],
+        populated_at="2026-10-20T09:00:00Z",
+        life_time_in_seconds="2026-10-21T09:00:00Z",
+    )
+    tenants = await ok(real_agent, seed, "list_tenants")
+
+    assert credentials == {"password": "it-pass", "totpSeed": "it-seed"}
+    assert written["sessionSet"] is True
+    tenant = next(t for t in tenants["tenants"] if t["tenantId"] == seed.tenant_id)
+    assert tenant["session"]["cookies"] == [{"key": "sid", "value": "it-session"}]
+    assert tenant["session"]["populatedAt"] == "2026-10-20T09:00:00Z"
+    assert "credentials" not in tenant
+
+
+async def test_a_session_without_any_list_is_refused_by_the_core(
+    real_agent: Agent, seed: Seed
+) -> None:
+    result = await call(
+        real_agent,
+        seed,
+        "set_tenant_session",
+        tenant_id=seed.tenant_id,
+        populated_at="2026-10-20T09:00:00Z",
+    )
+
+    assert result.is_error
+    assert "at least one of headers, cookies and queryParameters" in text_of(result)
+
+
 async def test_an_unknown_context_is_refused_with_the_guidance(real_agent: Agent) -> None:
     result = await real_agent.call_tool("get_context", {"context_uuid": str(uuid.uuid4())})
 

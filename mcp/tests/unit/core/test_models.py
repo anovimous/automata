@@ -49,7 +49,13 @@ from automata_mcp.core.models.requests import (
     RequestSummary,
 )
 from automata_mcp.core.models.responses import ResponseMetadata, ResponseRaw
-from automata_mcp.core.models.tenants import AgentContextTenant, AuthNameValuePair, StaticData
+from automata_mcp.core.models.tenants import (
+    AgentContextTenant,
+    AuthNameValuePair,
+    TenantCredentials,
+    TenantSession,
+    TenantSessionPayload,
+)
 from automata_mcp.core.paging import Page
 
 SINGLE = [
@@ -145,18 +151,50 @@ def test_context_detail_has_typed_items(load_fixture: Callable[[str], Any]) -> N
     assert context.allowed_routine_ids == [1, 2]
 
 
-def test_tenant_without_authentication_has_none(load_fixture: Callable[[str], Any]) -> None:
-    with_auth, without_auth = (
+def test_tenant_without_a_session_has_none(load_fixture: Callable[[str], Any]) -> None:
+    with_session, without_session = (
         AgentContextTenant.model_validate(item) for item in load_fixture("context_tenants")
     )
 
-    assert with_auth.auth_data is not None
-    assert with_auth.auth_data.data is not None
-    assert with_auth.auth_data.data.headers[0].key == "Authorization"
-    assert with_auth.auth_data.data.query_parameters == []
-    assert with_auth.request_ids == [7, 21]
-    assert without_auth.auth_data is None
-    assert without_auth.request_ids == []
+    assert with_session.session is not None
+    assert with_session.session.headers[0].key == "Authorization"
+    assert with_session.session.query_parameters == []
+    assert with_session.session.populated_at == "2026-10-20T09:00:00Z"
+    assert with_session.request_ids == [7, 21]
+    assert without_session.session is None
+    assert without_session.request_ids == []
+
+
+def test_tenant_credentials_are_parsed_and_the_seed_is_optional(
+    load_fixture: Callable[[str], Any],
+) -> None:
+    credentials = TenantCredentials.model_validate(load_fixture("tenant_credentials"))
+
+    assert credentials.password == "s3cret"
+    assert credentials.totp_seed == "JBSWY3DPEHPK3PXP"
+    assert TenantCredentials.model_validate({"password": "p"}).to_output() == {"password": "p"}
+
+
+def test_a_tenant_never_shows_credentials_even_if_the_core_sent_them() -> None:
+    tenant = AgentContextTenant.model_validate(
+        {"tenantId": 1, "credentials": {"password": "leak"}, "requestIds": []}
+    )
+
+    assert "credentials" not in tenant.to_output()
+    assert "leak" not in str(tenant.to_output())
+
+
+def test_the_session_body_is_flat_camel_case_and_keeps_its_times(
+    load_fixture: Callable[[str], Any],
+) -> None:
+    payload = TenantSessionPayload.model_validate(load_fixture("tenant_session")).to_payload()
+
+    assert payload == load_fixture("tenant_session")
+
+
+def test_the_session_body_needs_populated_at() -> None:
+    with pytest.raises(ValidationError):
+        TenantSessionPayload.model_validate({"cookies": [{"key": "a", "value": "b"}]})
 
 
 def test_request_metadata_keeps_the_target_and_body(load_fixture: Callable[[str], Any]) -> None:
@@ -306,7 +344,7 @@ def test_wordlist_creation_without_a_description_is_refused(missing: str) -> Non
 
 
 def test_default_lists_of_a_model_are_not_shared() -> None:
-    first, second = StaticData(), StaticData()
+    first, second = TenantSession(), TenantSession()
     first.headers.append(AuthNameValuePair(key="k", value="v"))
 
     assert second.headers == []
