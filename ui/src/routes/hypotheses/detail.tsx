@@ -9,6 +9,8 @@ import {
 } from "@/hooks/useHypotheses";
 import { useAgentContext } from "@/hooks/useAgentContexts";
 import { useTickets } from "@/hooks/useTickets";
+import { useJobs } from "@/hooks/useJobs";
+import { JobStatePill } from "@/components/job/pills";
 import { TicketStatusPill, TicketTypePill } from "@/components/ticket/pills";
 import { useHost } from "@/hooks/useHosts";
 import { useVulnerability } from "@/hooks/useResources";
@@ -50,6 +52,7 @@ export function HypothesisDetailRoute() {
   const programId = hostQ.data?.programId;
   const hostId = ctxQ.data?.hostId;
   const [eventsPage, setEventsPage] = React.useState(0);
+  const jobsQ = useJobs({ hypothesisId }, { page: 0, size: 20, sort: ["id,desc"] }, { poll: false });
   const ticketsQ = useTickets({ hypothesisId }, { page: 0, size: 20 });
   const eventsQ = useHypothesisEvents(hypothesisId, { page: eventsPage, size: 20 });
   const patchMut = usePatchHypothesis();
@@ -256,6 +259,39 @@ export function HypothesisDetailRoute() {
                   </div>
                   <div className="whitespace-pre-wrap">{h.reason || "—"}</div>
                 </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Jobs</CardTitle>
+                <Badge variant="muted">{jobsQ.data?.totalElements ?? 0}</Badge>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {jobsQ.data && jobsQ.data.content.length > 0 ? (
+                  <ul className="divide-y divide-border">
+                    {jobsQ.data.content.map((j) => (
+                      <li key={j.id} className="py-2 flex items-center gap-2 text-sm">
+                        <Link
+                          to="/jobs/$jobId"
+                          params={{ jobId: j.id }}
+                          className="font-mono text-xs hover:underline"
+                        >
+                          #{j.id}
+                        </Link>
+                        <JobStatePill state={j.currentState} />
+                        <span className="text-muted-foreground">{j.routineKey}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="text-xs text-muted-foreground">
+                    No job tests this hypothesis yet.
+                  </div>
+                )}
+                <Link to="/jobs" search={{ hypothesisId, tab: "all" }} className="text-xs hover:underline">
+                  All jobs of this hypothesis
+                </Link>
               </CardContent>
             </Card>
 

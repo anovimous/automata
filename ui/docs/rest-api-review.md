@@ -50,8 +50,8 @@ backend DTO records one to one, the clients are in `src/api`.
 
 | Route | Screen |
 | --- | --- |
-| `GET /api/jobs/http` (state, scope, creator, context, target request filters) | Jobs list, host jobs, request page ("jobs that targeted this request"), context page |
-| `GET /api/jobs/http/{id}` | Job page (failure message and category, file status, AI description / result) |
+| `GET /api/jobs/http` (state, scope, creator, context, target request, `hypothesisId` and `awaitingAiResult` filters) | Jobs list (a hypothesis chip when coming from the hypothesis page, an "Awaiting result" checkbox for the AI jobs that ended without a result summary; both are search params), host jobs, request page ("jobs that targeted this request"), context page, and the Jobs section of the hypothesis page |
+| `GET /api/jobs/http/{id}` | Job page (failure message and category, file status, AI description / result, a link to the hypothesis the job tests) |
 | `POST /api/jobs/http` | Run job form: single host, single request, several requests (NARROW) and several hosts (WIDE, from the host list of a program) |
 | `POST .../{id}/queue`, `/retry-preparation`, `/approve`, `/pause`, `/resume`, `/cancel` | Job page buttons (and Approve in the list) |
 | `GET .../{id}/result[?inline=true]` | Job page "Result" card, download (FINISHED and FAILED jobs only) |
@@ -134,8 +134,8 @@ Verified in the code. The frontend works around the ones marked (UI).
    priority, schema, availability: the UI fetches each detail), `RoutineSummaryResponseDto` (no
    description), `VulnerabilitySummaryResponseDto` (no `parentId`, so the tree cannot be drawn from
    the list), `TenantSummaryResponseDto` (no email).
-6. **No `approved` filter and no "AI result missing" filter** on the job list (the second is in
-   the TODO).
+6. **No `approved` filter** on the job list (the "AI result missing" filter exists now:
+   `awaitingAiResult`).
 7. **`GET /api/agent-contexts` without `hostId`** is `findByHostId(null)`, which Spring Data turns
    into `host.id IS NULL`, so the list of all contexts is probably empty (not run; the tests only
    list with a host id).

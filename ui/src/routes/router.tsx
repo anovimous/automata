@@ -265,6 +265,8 @@ const jobsListRoute = createRoute({
     tab?: string;
     createdBy?: string;
     agentContextId?: number;
+    hypothesisId?: number;
+    awaiting?: boolean;
   } => ({
     page: s.page ? Number(s.page) : undefined,
     size: s.size ? Number(s.size) : undefined,
@@ -276,6 +278,8 @@ const jobsListRoute = createRoute({
     tab: typeof s.tab === "string" ? s.tab : undefined,
     createdBy: typeof s.createdBy === "string" ? s.createdBy : undefined,
     agentContextId: s.agentContextId ? Number(s.agentContextId) : undefined,
+    hypothesisId: s.hypothesisId ? Number(s.hypothesisId) : undefined,
+    awaiting: s.awaiting === true || s.awaiting === "true" ? true : undefined,
   }),
   component: JobsListRoute,
 });

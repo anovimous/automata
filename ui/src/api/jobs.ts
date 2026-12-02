@@ -23,6 +23,8 @@ function filterToParams(
     createdBy: f.createdBy,
     agentContextId: f.agentContextId,
     targetRequestId: f.targetRequestId,
+    hypothesisId: f.hypothesisId,
+    awaitingAiResult: f.awaitingAiResult ? "true" : undefined,
   };
 }
 

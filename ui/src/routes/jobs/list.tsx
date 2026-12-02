@@ -98,6 +98,8 @@ export function JobsListContent({
   const agentContextId = searchState.agentContextId
     ? Number(searchState.agentContextId)
     : undefined;
+  const hypothesisId = searchState.hypothesisId ? Number(searchState.hypothesisId) : undefined;
+  const awaiting = searchState.awaiting === true || searchState.awaiting === "true";
   const approveMut = useApproveJob();
   const { toast } = useToast();
 
@@ -106,6 +108,9 @@ export function JobsListContent({
   let currentStates: HttpJobState[] | undefined;
   if (states.length > 0) {
     currentStates = states;
+  } else if (awaiting) {
+    // the jobs that ended are not in the tab of the running ones
+    currentStates = undefined;
   } else {
     currentStates = TAB_STATES[tab];
   }
@@ -116,6 +121,8 @@ export function JobsListContent({
     scope,
     createdBy,
     agentContextId,
+    hypothesisId,
+    awaitingAiResult: awaiting || undefined,
   };
 
   const { data, isLoading } = useJobs(filter, { page, size, sort: ["id,desc"] });
@@ -174,6 +181,29 @@ export function JobsListContent({
               </button>
             </Badge>
           )}
+
+          {hypothesisId !== undefined && (
+            <Badge variant="accent" className="gap-1">
+              Hypothesis #{hypothesisId}
+              <button
+                type="button"
+                onClick={() => onSearchChange({ ...searchState, hypothesisId: undefined, page: 0 })}
+                aria-label="Clear hypothesis filter"
+              >
+                ×
+              </button>
+            </Badge>
+          )}
+
+          <label className="flex items-center gap-2 text-xs cursor-pointer">
+            <Checkbox
+              checked={awaiting}
+              onCheckedChange={(c) =>
+                onSearchChange({ ...searchState, awaiting: c === true ? true : undefined, page: 0 })
+              }
+            />
+            Awaiting result
+          </label>
 
           <Popover>
             <PopoverTrigger asChild>
