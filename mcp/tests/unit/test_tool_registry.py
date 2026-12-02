@@ -19,6 +19,7 @@ IMPLEMENTED: frozenset[str] = frozenset(
         "list_tenants",
         # tenant credentials and session
         "get_tenant_credentials",
+        "get_login_guide",
         "set_tenant_session",
         # phase 3: reference tools
         "list_routines",
@@ -62,8 +63,8 @@ IMPLEMENTED: frozenset[str] = frozenset(
 )
 
 
-def test_the_plan_has_39_tools() -> None:
-    assert len(ALL_TOOLS) == 39
+def test_the_plan_has_40_tools() -> None:
+    assert len(ALL_TOOLS) == 40
 
 
 def test_implemented_tools_are_tools_of_the_plan() -> None:

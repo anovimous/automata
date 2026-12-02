@@ -5,10 +5,11 @@ from typing import Annotated, Any
 from mcp.server.mcpserver import Context, MCPServer
 from pydantic import Field
 
+from automata_mcp.core.errors import CoreNotFound
 from automata_mcp.services.briefing import build_briefing
 from automata_mcp.services.targets import list_targets as list_context_targets
 from automata_mcp.state import AppState, get_state
-from automata_mcp.tools.common import READ_ONLY, ContextUuid, parse_context_uuid
+from automata_mcp.tools.common import READ_ONLY, ContextUuid, hints, parse_context_uuid
 
 
 def register(mcp: MCPServer[AppState]) -> None:
@@ -71,6 +72,25 @@ def register(mcp: MCPServer[AppState]) -> None:
         state = get_state(ctx)
         host = await state.core.get_host(parse_context_uuid(context_uuid))
         return host.to_output()
+
+    @mcp.tool(annotations=READ_ONLY)
+    async def get_login_guide(
+        context_uuid: ContextUuid, ctx: Context[AppState, Any]
+    ) -> dict[str, Any]:
+        """Returns the login guide of the context's host: `loginUrl` (where to log in),
+        `loginInstructions` (how, written by a person) and `sessionCheckUrl` (a URL that tells
+        whether a session has expired).
+
+        Use it to log the research accounts of the host's tenants in (get_tenant_credentials
+        gives the password and TOTP seed) and then record the session with set_tenant_session.
+        How to tell an expired session from a valid one at `sessionCheckUrl` is for you to work
+        out; the core does not check it. A host without a guide answers "not found": a person
+        writes the guide, so ask for one.
+        """
+        state = get_state(ctx)
+        with hints({CoreNotFound: "The host of this context has no login guide."}):
+            guide = await state.core.get_login_guide(parse_context_uuid(context_uuid))
+        return guide.to_output()
 
     @mcp.tool(annotations=READ_ONLY)
     async def list_targets(

@@ -59,6 +59,7 @@ SAMPLE_CALLS: dict[str, Invoke] = {
     "get_context": lambda c: c.get_context(CONTEXT),
     "list_resolved_targets": lambda c: c.list_resolved_targets(CONTEXT),
     "get_host": lambda c: c.get_host(CONTEXT),
+    "get_login_guide": lambda c: c.get_login_guide(CONTEXT),
     "list_tenants": lambda c: c.list_tenants(CONTEXT),
     "get_tenant_credentials": lambda c: c.get_tenant_credentials(CONTEXT, ID),
     "set_tenant_session": lambda c: c.set_tenant_session(

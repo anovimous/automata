@@ -9,6 +9,7 @@ from automata_mcp.core.models.context import (
     AgentContextDetailed,
     ContextRequestSummary,
     HostDetailed,
+    LoginGuide,
     ResolvedTarget,
 )
 from automata_mcp.core.models.enums import (
@@ -72,6 +73,7 @@ SINGLE = [
     ("vulnerability_detailed", VulnerabilityDetailed),
     ("wordlist_detailed", WordlistDetailed),
     ("finding_detailed", AgentFindingDetailed),
+    ("login_guide", LoginGuide),
 ]
 LISTS = [
     ("resolved_targets", ResolvedTarget),

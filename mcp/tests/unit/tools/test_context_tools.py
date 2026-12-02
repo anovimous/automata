@@ -1,5 +1,7 @@
 """The context tools, called the way an agent calls them: through MCP, against a fake core."""
 
+from typing import Any
+
 import pytest
 import respx
 from mcp.types import CallToolResult, Tool
@@ -8,7 +10,14 @@ from helpers import Agent
 
 CTX = "6f1c0a52-0000-4000-8000-000000000001"
 CP = f"/api/agent-contexts/uuid/{CTX}"
-TOOLS = ["get_context_briefing", "get_context", "get_host", "list_targets", "list_tenants"]
+TOOLS = [
+    "get_context_briefing",
+    "get_context",
+    "get_host",
+    "get_login_guide",
+    "list_targets",
+    "list_tenants",
+]
 
 
 async def context_tools(agent: Agent) -> list[Tool]:
@@ -22,7 +31,7 @@ def text_of(result: CallToolResult) -> str:
 # ---------------------------------------------------------------------------- the tool list
 
 
-async def test_the_five_context_tools_are_registered(agent: Agent) -> None:
+async def test_the_six_context_tools_are_registered(agent: Agent) -> None:
     names = {tool.name for tool in await context_tools(agent)}
 
     assert names == set(TOOLS)
@@ -84,6 +93,28 @@ async def test_get_host_returns_the_rate_limits(
     assert (data["hostRateLimit"], data["shortRateLimit"], data["longRateLimit"]) == (50, 20, 10)
     assert data["technologies"] == ["nginx", "spring"]
     assert "notes" not in data
+
+
+async def test_get_login_guide_returns_the_three_fields(
+    agent: Agent, core_api: respx.MockRouter, load_fixture: Any
+) -> None:
+    core_api.get(f"{CP}/login-guide").respond(200, json=load_fixture("login_guide"))
+
+    result = await agent.call_tool("get_login_guide", {"context_uuid": CTX})
+
+    assert result.structured_content == load_fixture("login_guide")
+
+
+async def test_a_host_without_a_login_guide_gets_a_hint(
+    agent: Agent, core_api: respx.MockRouter
+) -> None:
+    core_api.get(f"{CP}/login-guide").respond(404, text="Login guide not found")
+
+    result = await agent.call_tool("get_login_guide", {"context_uuid": CTX})
+
+    assert result.is_error
+    assert "Login guide not found" in text_of(result)
+    assert "has no login guide" in text_of(result)
 
 
 async def test_list_tenants_returns_the_session_and_request_ids_and_never_credentials(

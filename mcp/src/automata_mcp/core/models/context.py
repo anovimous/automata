@@ -68,3 +68,11 @@ class ContextRequestSummary(CoreModel):
     resolved_target: bool
     automata_job_eligible: bool
     insertion_date: str | None = None
+
+
+class LoginGuide(CoreModel):
+    """How to log in to the context's host, for the login agent."""
+
+    login_url: str
+    login_instructions: str
+    session_check_url: str

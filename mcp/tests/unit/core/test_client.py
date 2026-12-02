@@ -24,6 +24,7 @@ from automata_mcp.core.errors import (
 from automata_mcp.core.models.context import (
     AgentContextDetailed,
     HostDetailed,
+    LoginGuide,
     ResolvedTarget,
 )
 from automata_mcp.core.models.enums import (
@@ -140,6 +141,7 @@ GET_JSON_CASES: list[tuple[str, tuple[Any, ...], dict[str, Any], str, dict[str, 
     ),
     ("get_wordlist", (3,), {}, "/api/wordlists/3", {}, "wordlist_detailed", WordlistDetailed),
     ("get_finding", (CTX, 5), {}, f"{CP}/findings/5", {}, "finding_detailed", AgentFindingDetailed),
+    ("get_login_guide", (CTX,), {}, f"{CP}/login-guide", {}, "login_guide", LoginGuide),
     (
         "get_tenant_credentials",
         (CTX, 4),
